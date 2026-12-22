@@ -72,7 +72,8 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .fd::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
 .fd::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--ink);border:0}
 .fd.v::-webkit-slider-thumb{width:20px;height:34px;margin-top:-14px;border-radius:6px;background:var(--red)}
-#tPos{flex:1}#tVolL{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);flex:0 1 230px;min-width:0}
+#tPos{display:none}#tVolL{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);flex:1 1 230px;max-width:380px;min-width:0}
+#bScroll{font-size:18px;font-weight:700}#nav #bScroll{min-width:96px}#trk #bScroll{flex:1 1 110px;max-width:220px;min-width:96px}#trk time{margin-left:auto}
 #eqb{display:grid;gap:4px}#eqb label{display:grid;grid-template-columns:110px minmax(0,1fr) 62px;gap:10px;align-items:center}#eqb output{font:13px var(--num);text-align:right}
 #eqb small{display:block;color:var(--dim);font-size:12px}
 #trk time{font:13px var(--num);color:var(--dim);flex:none}#trk.miss>#tTr{display:block}#tMiss{display:none;flex:1;min-width:0;font-size:14px;color:var(--dim)}
@@ -122,7 +123,7 @@ dialog::backdrop{background:#000a}
  #sbox{grid-template-columns:118px minmax(0,1fr)}#scat{padding:6px}#scat button{padding:0 8px;font-size:14px}#scat h3{margin-left:8px}#sbox>#sgrid{padding:8px;grid-template-columns:minmax(0,1fr)}#sput{padding:8px}#sputb{gap:5px}#sputb button{padding:4px 5px;font-size:11px;min-height:58px}
  #ntr{padding:4px 8px}#ntr b{font-size:20px}#title{font-size:19px}#led span{display:none}#head{padding:8px 10px}#text{padding:14px 14px 45vh}
  #pb button{min-height:56px;padding:4px 6px}#pb button span{font-size:12px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
- #parts{padding:8px}#trk{gap:6px 7px;flex-wrap:wrap}#tPos{flex:1 1 90px}#tVolL{flex:1 1 200px}#nav{gap:5px}#nav button{min-width:36px;padding:0 7px;font-size:14px}#bPrev,#bNext{min-width:0!important;flex:1 1 0}#head{gap:6px}#head button{padding:0 10px;font-size:14px}
+ #parts{padding:8px}#trk{gap:6px 7px;flex-wrap:wrap}#trk #bScroll{min-width:84px}#tVolL{flex:1 1 200px;max-width:none}#nav{gap:5px}#nav button{min-width:36px;padding:0 7px;font-size:14px}#bPrev,#bNext{min-width:0!important;flex:1 1 0}#head{gap:6px}#head button{padding:0 10px;font-size:14px}
 }
 @media (min-width:821px) and (orientation:landscape){#bClose{display:none}}
 @media (max-height:480px){#title{font-size:17px}#meta{display:none}#pb button{min-height:44px}#parts{gap:6px;padding:6px 8px}#head{padding:4px 10px}}
@@ -137,14 +138,15 @@ dialog::backdrop{background:#000a}
 /* modo lectura: letra y acordes mandan; el resto queda en una barra fina arriba y otra abajo */
 #cBleB{background:var(--bg);border-radius:10px;padding:12px 14px;margin:0 0 10px}#cBleB p{margin:0 0 8px}#cBleB ol{margin:0;padding-left:22px;line-height:1.45}#cBleB li{margin:4px 0}
 .read #app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"head" "text" "parts"}
-.read #list,.read #bList,.read #bSong,.read #bCfg,.read #meta,.read #led span,.read #tEq,.read #tTr,.read #pb,.read #nav,.read #trk.miss{display:none}
+.read #list,.read #bList,.read #bSong,.read #bCfg,.read #meta,.read #led span,.read #tEq,.read #tTr,.read #pb,.read #bAud,.read #bSounds,.read #trk.miss{display:none}
+.read #bPrev,.read #bNext{flex:1 1 0;max-width:none;min-width:0;font-size:15px}.read #nav button.pri:not(#bScroll){background:var(--raise);border-color:var(--line);color:var(--ink);font-weight:500}.read #bPrev{text-align:left}.read #bNext{text-align:right}.read #bPrev::before{content:"‹  "}.read #bNext::after{content:"  ›"}
 #bRead{min-width:84px;font-size:18px;font-weight:700;border-color:var(--red)}.read #bRead{background:var(--red);color:#fff}
 .read #head{padding:6px 14px;gap:10px;background:transparent}.read #title{font-size:17px;color:var(--dim)}
 .read #ntr{display:flex;align-items:baseline;gap:6px;padding:4px 10px}.read #ntr[hidden]{display:none}.read #ntr b{font-size:19px}
-.read #head #bMinus,.read #head #bPlus,.read #head #bScroll{min-width:44px;padding:0 8px;font-size:14px;background:transparent;color:var(--dim)}.read #head #bScroll.pri{color:var(--ink);border-color:var(--ink)}
+.read #head #bMinus,.read #head #bPlus{min-width:44px;padding:0 8px;font-size:14px;background:transparent;color:var(--dim)}
 .read #text{padding:14px clamp(12px,3vw,40px) 50vh;line-height:1.42;font-weight:500}
 .read #text .seg u{font-size:.92em}.read #text .sec{font-size:.7em}
-.read #parts{padding:6px 14px}.read #parts:not(:has(#trk.on:not(.miss))){display:none}.read #toast{bottom:84px}
+.read #parts{padding:6px 14px}.read #toast{bottom:134px}
 @media (max-width:600px){#head #bSong,#head #bCfg{font-size:0;min-width:42px;padding:0}#bSong::before{content:"✎";font-size:20px}#bCfg::before{content:"⚙\FE0E";font-size:21px}#bRead{min-width:60px;font-size:16px!important}.read #head{padding:5px 10px;gap:6px}.read #head #bMinus,.read #head #bPlus{display:none}.read #parts{padding:5px 8px}.read #text{padding:10px 12px 50vh}}
 #trows{display:grid;gap:8px}#trows .tr{display:grid;grid-template-columns:minmax(0,150px) 124px minmax(0,1fr);gap:10px;align-items:center}#trows .off{opacity:.55}#trows .tr button.on{background:var(--ok);border-color:var(--ok);color:#10261a;font-weight:600}
 @media (max-width:600px){#trows .tr{grid-template-columns:minmax(0,1fr) 112px}#trows .tr .fd{grid-column:1/-1}}
@@ -220,7 +222,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 14)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 15)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -509,8 +511,8 @@ function auDraw(){const d=isFinite(P.duration)?P.duration:0,z=P.paused;$("ePlay"
  $("tPos").max=d||1;if(!seeking)$("tPos").value=P.currentTime;$("tTime").textContent=mmss(seeking?$("tPos").value:P.currentTime)+" / "+mmss(d)}
 function auClear(){st.unload();au.pause();au.removeAttribute("src");au.load();if(auUrl&&auUrl!==1)URL.revokeObjectURL(auUrl);auUrl=null;auId=null;P=au}
 async function track(force){const s=D.songs[cur],bt=s&&s.bt,box=$("trk");if(!force&&auId===cur&&bt)return;
- if($("dEq").open)eqEnd();if($("dTr").open&&!force)$("dTr").close();auClear();box.className=bt?"on":"";$("bAud").hidden=!s||!!bt;if(!bt)return;const id=auId=cur;$("tPlay").disabled=true;auDraw();trOn();
- const miss=t=>{auId=null;box.className="on miss";$("tMiss").textContent=t;$("tLoad").hidden=!!bt.stems};$("tVol").value=bt.vol??1;
+ if($("dEq").open)eqEnd();if($("dTr").open&&!force)$("dTr").close();auClear();box.className=bt?"on":"";autoAt();$("bAud").hidden=!s||!!bt;if(!bt)return;const id=auId=cur;$("tPlay").disabled=true;auDraw();trOn();
+ const miss=t=>{auId=null;box.className="on miss";autoAt();$("tMiss").textContent=t;$("tLoad").hidden=!!bt.stems};$("tVol").value=bt.vol??1;
  if(bt.stems){const v=await Promise.all(bt.stems.map(x=>DB.aGet(x.f))).catch(()=>[]);if(auId!==id)return;if(!v.length||v.some(x=>!x))return miss("Las pistas de esta canción no están en este aparato.");P=st;st.load(v);auUrl=1}
  else{const v=await DB.aGet(id).catch(()=>null);if(auId!==id)return;if(!v)return miss("El audio «"+bt.name+"» no está en este aparato.");auUrl=URL.createObjectURL(new Blob([v.buf],{type:v.type}));au.src=auUrl}
  axSet(true);eqOn();$("tPlay").disabled=false;auDraw()}
@@ -721,7 +723,8 @@ $("cWipe").onclick=e=>sure(e.target,()=>{D=blank();syOff();DB.aWipe().catch(()=>
 const lib=()=>{$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+D.sets.length+" setlists, "+Object.keys(D.nord.s).length+" Songs y "+Object.keys(D.nord.p).length+" programas del Nord.";DB.aIds().then(L=>{const n=L.filter(id=>D.songs[id]&&D.songs[id].bt).length;$("cAud").textContent=n===1?"1 canción con audio en este aparato.":n+" canciones con audio en este aparato."}).catch(()=>{})}
 /* ---------- Ajustes ---------- */
 fill($("cCh"),Array.from({length:16},(_,i)=>[i+1,i+1]));
-function liveBar(){const h=$("bRead"),n=$("nav"),b=["bMinus","bPlus","bScroll","vw"].map($);if(D.cfg.read)b.forEach(x=>h.before(x));else b.forEach(x=>$("bAud").before(x))}
+function liveBar(){const h=$("bRead"),n=$("nav"),b=["bMinus","bPlus","vw"].map($);if(D.cfg.read)b.forEach(x=>h.before(x));else b.forEach(x=>$("bAud").before(x));autoAt()}
+function autoAt(){const t=$("trk");if(t.className==="on")$("tTime").before($("bScroll"));else(D.cfg.read?$("bAud"):$("vw")).before($("bScroll"))}
 function apply(){document.documentElement.dataset.theme=D.cfg.theme;document.body.classList.toggle("read",!!D.cfg.read);$("bRead").setAttribute("aria-pressed",!!D.cfg.read);liveBar();$("text").style.setProperty("--fs",fsv()+"px");link.ch=D.cfg.ch;link.vals=D.cfg.vals||null;const bk=D.cfg.bank3;link.tx=bk?bk.tx:"p125";link.rx=bk?bk.rx:"p125";link.slow=bk?bk.slow:0;link.fixed=!!bk;$("cCh").value=D.cfg.ch;beat()}
 const cfg=()=>{lib();state();syDraw();$("log").textContent=lines.join("\n")||"Aquí verás los mensajes al cambiar de Song o programa.";$("dCfg").showModal()};$("bCfg").onclick=$("led").onclick=cfg;$("led").onkeydown=e=>{if(e.key==="Enter")cfg()};
 const portSel=(id,k)=>$(id).onchange=e=>{const v=e.target.value;if(v==="+ble"){e.target.value=D.cfg[k]||"";if(e.target.selectedIndex<0)e.target.value="";return ble()}D.cfg[k]=v;save();acc&&ports()};portSel("cIn","in");portSel("cOut","out");
@@ -744,7 +747,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v14 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v15 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
