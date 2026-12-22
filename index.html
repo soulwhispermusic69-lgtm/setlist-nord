@@ -129,6 +129,8 @@ dialog::backdrop{background:#000a}
 /* PDF de la canción, tal cual */
 #vw{display:flex;flex:none}#vw[hidden]{display:none}#vw button{min-width:0;padding:0 12px}#vw button:first-child{border-radius:10px 0 0 10px}#vw button:last-child{border-radius:0 10px 10px 0;border-left:0}#vw button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #text.pdf,.read #text.pdf{padding:0 0 24px;overflow-x:auto}#text.pdf .pg{background:#fff;margin:0 auto 8px;position:relative;overflow:hidden}#text.pdf .pg canvas{display:block;width:100%;height:100%}#text.pdf .empty{padding:18px 22px}
+#text.pdf{touch-action:pan-x pan-y;overscroll-behavior:contain}#text.pdf.multi,.read #text.pdf.multi{padding-left:56px}
+#pNav{grid-area:text;align-self:center;justify-self:start;z-index:2;margin-left:6px;display:grid;gap:8px;justify-items:center}#pNav[hidden]{display:none}#pNav button{width:44px;min-height:60px;padding:0;font-size:17px}#pNav button:disabled{color:var(--line)}#pNav span{font:13px var(--num);color:var(--ink);background:var(--bg);border-radius:6px;padding:2px 4px}
 #bAud[hidden]{display:none}
 .read #vw button{min-width:44px;padding:0 10px;font-size:14px}.read #vw button:not(.on){background:transparent;color:var(--dim)}
 @media (max-width:600px){#nav{flex-wrap:wrap}#nav #vw{order:-1;flex:1 1 100%}#nav #vw button{flex:1;min-height:40px}#bAud{font-size:0!important}#bAud::before{content:"♪";font-size:20px}.read #vw button{min-width:38px;padding:0 7px}}
@@ -169,6 +171,7 @@ dialog::backdrop{background:#000a}
   <button id="bRead" aria-pressed="false">Live</button><button id="bSong" aria-label="Editar canción">Editar</button><button id="bCfg" aria-label="Ajustes">Ajustes</button>
  </header>
  <main id="text"></main>
+ <div id="pNav" role="group" aria-label="Páginas del PDF" hidden><button id="pgUp" aria-label="Página anterior">▲</button><span id="pgN"></span><button id="pgDn" aria-label="Página siguiente">▼</button></div>
  <footer id="parts">
   <div id="pb"></div>
   <div id="trk"><button id="tPlay" class="pri" aria-label="Reproducir pista">▶︎</button><button id="tStop" aria-label="Volver al principio">■</button><input id="tPos" class="fd" type="range" min="0" max="1" step="0.1" value="0" aria-label="Posición de la pista"><time id="tTime">0:00</time><label id="tVolL">Volumen<input id="tVol" class="fd v" type="range" min="0" max="1" step="0.01"></label><button id="tEq">EQ</button><button id="tTr">Pistas</button><span id="tMiss"></span><button id="tLoad">Cargar audio</button></div>
@@ -217,7 +220,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 9)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 10)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -359,11 +362,11 @@ function drawList(){const q=nz($("q").value.trim());let r;
  $("items").replaceChildren(...r.filter(Boolean));drawSets();$("bEdit").textContent=edit?"Listo":"Ordenar";mark()}
 let idx=-1;
 function mark(scroll){const lis=[...$("items").children];const q=$("q").value.trim();
- lis.forEach(l=>l.classList.toggle("on",q?l.dataset.id===cur:+l.dataset.i===idx));if(scroll){const o=lis.find(l=>l.classList.contains("on"));o&&o.scrollIntoView({block:"nearest"})}
+ lis.forEach(l=>l.classList.toggle("on",q?l.dataset.id===cur:!(curKey&&!cur)&&+l.dataset.i===idx));if(scroll){const o=lis.find(l=>l.classList.contains("on"));o&&o.scrollIntoView({block:"nearest"})}
  const it=set().items,nm=i=>it[i]?D.songs[it[i].id]?D.songs[it[i].id].t:it[i].k?(partsOf(it[i].k)||{}).n||Nord.label(it[i].k):"":"";$("bPrev").textContent=nm(idx-1)||"Anterior";$("bPrev").disabled=idx<1;$("bNext").textContent=nm(idx+1)||(it.length?"Fin del set":"Siguiente");$("bNext").disabled=!nm(idx+1)}
-function drawParts(){const p=partsOf(curKey);$("pb").hidden=!p&&!(curKey&&curKey[0]==="s");if($("pb").hidden){$("pb").style.display="none";return}$("pb").style.display="";
+function drawParts(){const p=partsOf(curKey);$("pb").hidden=!p&&!(cur&&curKey&&curKey[0]==="s");if($("pb").hidden){$("pb").style.display="none";return}$("pb").style.display="";
  $("pb").replaceChildren(...[0,1,2,3,4].map(i=>{const o=subOf(curKey,i),b=E("button",(i===curPart?"on":"")+(o?" sub":""));b.append(E("em",0,i+1+(o?" · nuevo":"")),E("span",0,o?progN(o):origN(curKey,i)));b.onclick=()=>{curPart=i;drawParts();if(!canSend())return;if(o){link.go(o);nordNow=o}else{link.part(i,curKey);nordNow=curKey}};return b}))}
-function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&(D.cfg.view==="pdf"||!s.txt.trim())?"pdf":"txt"}drawVw();if(!s){$("title").textContent="Setlist Nord";$("meta").textContent="";welcome();drawParts();return}
+function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&(D.cfg.view==="pdf"||!s.txt.trim())?"pdf":"txt"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
  $("title").textContent=s.t;const m=$("meta");m.replaceChildren();const K=s.k&&CH.test(s.k)?trCh(s.k,s.tr):s.k;if(K)m.append(E("b",0,K),"  ");
  m.append([s.a,s.bpm?s.bpm+" bpm":"",s.tr?"acordes movidos "+(s.tr>0?"+":"−")+Math.abs(s.tr):"",curKey?Nord.label(curKey):"sin enlace con el Nord"].filter(Boolean).join(" · "));
  x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(render(s.txt,s.tr));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Pulsa Editar para escribirla o pegarla."));drawParts()}
@@ -373,26 +376,43 @@ function welcome(){const x=$("text"),p=E("p","empty",Object.keys(D.songs).length
    En iPad y iPhone un PDF incrustado solo enseña la primera página, así que lo dibuja pdf.js (carpeta pdf/, licencia Apache 2.0).
    El programa se guarda también en la base de datos para que funcione sin internet. */
 let vw="txt",vwId=null,pTok=0,pDoc=null,pObs=null,pW=0;
-function drawVw(){const s=D.songs[cur];$("vw").hidden=!(s&&s.pdf);[["vTxt","txt"],["vPdf","pdf"]].forEach(([b,v])=>{$(b).classList.toggle("on",v===vw);$(b).setAttribute("aria-pressed",v===vw)})}
+function drawVw(){const s=D.songs[cur];$("vw").hidden=!(s&&s.pdf);[["vTxt","txt"],["vPdf","pdf"]].forEach(([b,v])=>{$(b).classList.toggle("on",v===vw);$(b).setAttribute("aria-pressed",v===vw)});
+ const z=!!(s&&s.pdf&&vw==="pdf");[["bMinus","A−","−","Letra más pequeña","Alejar el PDF"],["bPlus","A+","+","Letra más grande","Acercar el PDF"]].forEach(([b,t,u,l,m])=>{$(b).textContent=z?u:t;$(b).setAttribute("aria-label",z?m:l)})}
 const setVw=v=>{vw=D.cfg.view=v;save();drawSong()};$("vTxt").onclick=()=>setVw("txt");$("vPdf").onclick=()=>setVw("pdf");
 let pLib=null;
 function pdfLib(){return pLib||(pLib=(async()=>{const k="lib:pdf-3.11.174",a=$("pj1");let t=a?[a.textContent,$("pj2").textContent]:await DB.rGet(k).catch(()=>null);
   if(!t){t=await Promise.all(["pdf/pdf.min.js","pdf/pdf.worker.min.js"].map(async u=>{const r=await fetch(u);if(!r.ok)throw Error(u);return r.text()}));DB.rPut(k,t).catch(()=>{})}
   const url=x=>URL.createObjectURL(new Blob([x],{type:"text/javascript"}));await new Promise((r,j)=>{const e=E("script");e.onload=r;e.onerror=j;e.src=url(t[0]);document.head.append(e)});
   pdfjsLib.GlobalWorkerOptions.workerSrc=url(t[1]);return pdfjsLib})().catch(e=>{pLib=null;throw e}))}
-function pdfOff(){pTok++;pObs&&pObs.disconnect();pObs=null;if(pDoc){pDoc.destroy().catch(()=>{});pDoc=null}$("text").classList.remove("pdf")}
+function pdfOff(){pTok++;pObs&&pObs.disconnect();pObs=null;if(pDoc){pDoc.destroy().catch(()=>{});pDoc=null}$("text").classList.remove("pdf","multi");$("pNav").hidden=true;pinch(false)}
 async function pdfOn(id){const x=$("text"),t=pTok,say=(m,b)=>{if(t!==pTok)return;x.replaceChildren(E("p","empty",m));if(b){const e=E("button","pri","Cargar PDF");e.onclick=()=>askPdf(async(m,v)=>{const s=D.songs[id];if(!s)return;try{await DB.pPut(id,v)}catch(e){return fullP()}s.pdf={...m,u:1};save();if(cur===id)drawSong()});const d=E("p","empty");d.append(e);x.append(d)}};
- x.classList.add("pdf");x.replaceChildren();const v=await DB.pGet(id).catch(()=>null);if(t!==pTok)return;if(!v)return say("El PDF de esta canción no está en este aparato.",true);
+ x.classList.add("pdf");x.replaceChildren();pinch(true);const v=await DB.pGet(id).catch(()=>null);if(t!==pTok)return;if(!v)return say("El PDF de esta canción no está en este aparato.",true);
  let L;try{L=await pdfLib()}catch(e){return say("No se pudo abrir el visor de PDF. Conéctate a internet una vez y vuelve a probar.")}if(t!==pTok)return;
  try{const o={data:new Uint8Array(v.slice(0)),isEvalSupported:false};if(!$("pj1"))o.standardFontDataUrl=new URL("pdf/fonts/",location.href).href;const T=L.getDocument(o);pDoc=T;const d=await T.promise;if(t!==pTok)return;
   const ps=await Promise.all(Array.from({length:d.numPages},(_,i)=>d.getPage(i+1)));if(t!==pTok)return;
-  x.replaceChildren(...ps.map(p=>{const v=p.getViewport({scale:1}),e=E("div","pg");e.pg=p;e.r=v.height/v.width;e.w0=v.width;return e}));pdfFit()}catch(e){say("No se puede leer este PDF.",true)}}
-/* ancho de la pantalla por la ampliación; solo se dibujan las páginas a la vista (el iPad tiene poca memoria para lienzos) */
-function pdfFit(){const x=$("text"),P=[...x.querySelectorAll(".pg")];if(!P.length)return;pObs&&pObs.disconnect();const f=x.scrollTop/Math.max(1,x.scrollHeight),W=pW=x.clientWidth,t=pTok;
- P.forEach(e=>{const w=Math.round(W*(D.cfg.pz||1));e.style.width=w+"px";e.style.height=Math.round(w*e.r)+"px"});x.scrollTop=f*x.scrollHeight;
+  x.replaceChildren(...ps.map(p=>{const v=p.getViewport({scale:1}),e=E("div","pg");e.pg=p;e.r=v.height/v.width;e.w0=v.width;return e}));const m=ps.length>1;x.classList.toggle("multi",m);$("pNav").hidden=!m;pdfFit();x.scrollTop=x.scrollLeft=0;pgSet(0)}catch(e){say("No se puede leer este PDF.",true)}}
+/* tamaño = ancho de la pantalla por la ampliación, que se recuerda en cada canción. El punto (fx,fy) de la pantalla no se mueve al ampliar */
+const pgs=()=>[...$("text").querySelectorAll(".pg")],pz=()=>{const s=D.songs[cur];return s&&s.pdf&&s.pdf.z||D.cfg.pz||1};
+function pdfSize(z,fx=0,fy=0){const x=$("text"),P=pgs();if(!P.length)return;const q=getComputedStyle(x),W=x.clientWidth-parseFloat(q.paddingLeft)-parseFloat(q.paddingRight),Y=x.scrollTop+fy,X=x.scrollLeft+fx;
+ let a=P[0];for(const e of P)if(e.offsetTop<=Y)a=e;const ry=(Y-a.offsetTop)/(a.offsetHeight||1),rx=(X-a.offsetLeft)/(a.offsetWidth||1);
+ P.forEach(e=>{const w=Math.round(W*z);e.style.width=w+"px";e.style.height=Math.round(w*e.r)+"px"});x.scrollTop=a.offsetTop+ry*a.offsetHeight-fy;x.scrollLeft=a.offsetLeft+rx*a.offsetWidth-fx}
+function pdfFit(){pW=$("text").clientWidth;pdfSize(pz());pdfDraw()}
+/* solo se dibujan las páginas a la vista (el iPad tiene poca memoria para lienzos) */
+function pdfDraw(){const x=$("text"),P=pgs(),t=pTok;if(!P.length)return;pObs&&pObs.disconnect();
  pObs=new IntersectionObserver(L=>L.forEach(({target:e,isIntersecting:on})=>{if(!on){if(e.job)e.job.cancel();e.job=null;const c=e.firstChild;if(c){c.width=c.height=0;c.remove()}e.k=0;return}
   const w=e.clientWidth;if(e.k===w||t!==pTok)return;e.k=w;if(e.job)e.job.cancel();let q=Math.min(3,devicePixelRatio||1)*w;if(q*q*e.r>14e6)q=Math.sqrt(14e6/e.r);const v=e.pg.getViewport({scale:q/e.w0}),c=E("canvas");c.width=Math.floor(v.width);c.height=Math.floor(v.height);
-  const j=e.job=e.pg.render({canvasContext:c.getContext("2d"),viewport:v});j.promise.then(()=>{if(e.job!==j)return;const o=e.firstChild;e.replaceChildren(c);if(o)o.width=0},()=>{})}),{root:x,rootMargin:"100% 0px"});P.forEach(e=>pObs.observe(e))}
+  const j=e.job=e.pg.render({canvasContext:c.getContext("2d"),viewport:v});j.promise.then(()=>{if(e.job!==j)return;const o=e.firstChild;e.replaceChildren(c);if(o)o.width=0},()=>{})}),{root:x,rootMargin:(pz()>1.4?25:100)+"% 0px"});P.forEach(e=>pObs.observe(e))}
+let pzT;function zoom(z,fx,fy,now){const s=D.songs[cur];if(!s||!s.pdf||!pgs().length)return;z=Math.max(.5,Math.min(4,z));s.pdf.z=Math.round(z*1000)/1000;pdfSize(z,fx,fy);clearTimeout(pzT);const t=pTok,end=()=>{if(t!==pTok)return;save();pdfDraw();pgSee()};now?end():pzT=setTimeout(end,160)}
+const zBtn=f=>{const x=$("text"),z=pz()*f;zoom(Math.abs(z-1)<.08?1:z,x.clientWidth/2,x.clientHeight/2,true)};
+/* pellizcar con dos dedos (y el trackpad del Mac). Solo escucha con un PDF puesto, para no frenar la letra */
+let pn=null;const mid=e=>{const[a,b]=e.touches,r=$("text").getBoundingClientRect();return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top}};
+const pnS=e=>{if(e.touches.length!==2)return;e.preventDefault();stopScroll();const m=mid(e);pn={d:m.d,z:pz(),x:m.x,y:m.y}},pnM=e=>{if(!pn||e.touches.length!==2)return;e.preventDefault();const m=mid(e),x=$("text");x.scrollLeft-=m.x-pn.x;x.scrollTop-=m.y-pn.y;pn.x=m.x;pn.y=m.y;zoom(pn.z*m.d/pn.d,m.x,m.y)},
+ pnE=e=>{if(!pn||e.touches.length>1)return;const m=pn;pn=null;zoom(Math.abs(pz()-1)<.05?1:pz(),m.x,m.y,true)},pnG=e=>e.preventDefault(),pnW=e=>{if(!e.ctrlKey)return;e.preventDefault();const r=$("text").getBoundingClientRect();zoom(pz()*Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top)};
+function pinch(on){pn=null;const x=$("text"),f=on?"addEventListener":"removeEventListener";[["touchstart",pnS],["touchmove",pnM],["touchend",pnE],["touchcancel",pnE],["gesturestart",pnG],["gesturechange",pnG],["wheel",pnW]].forEach(([n,h])=>x[f](n,h,{passive:false}))}
+/* páginas: pgAt recuerda dónde dejó la flecha, porque la última puede no llegar arriba */
+let pgC=0,pgAt=-9;function pgSet(n){const L=pgs().length;pgC=n;$("pgN").textContent=(n+1)+"/"+L;$("pgUp").disabled=n<1;$("pgDn").disabled=n>=L-1}
+function pgSee(){const x=$("text"),P=pgs();if(P.length<2||Math.abs(x.scrollTop-pgAt)<3)return;pgAt=-9;let n=0;P.forEach((e,i)=>{if(e.offsetTop<=x.scrollTop+x.clientHeight*.4)n=i});if(x.scrollTop+x.clientHeight>=x.scrollHeight-2&&x.scrollTop>0)n=P.length-1;if(n!==pgC)pgSet(n)}
+const pgGo=d=>{const x=$("text"),e=pgs()[pgC+d];if(!e)return;stopScroll();x.scrollTop=e.offsetTop;pgAt=x.scrollTop;pgSet(pgC+d)};$("pgUp").onclick=()=>pgGo(-1);$("pgDn").onclick=()=>pgGo(1);$("text").addEventListener("scroll",()=>{if(vw==="pdf")pgSee()},{passive:true});
 let pRz;new ResizeObserver(()=>{if($("text").clientWidth!==pW&&$("text").classList.contains("pdf")){clearTimeout(pRz);pRz=setTimeout(pdfFit,120)}}).observe($("text"));
 const UU=/[-_ ]*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i,pName=n=>n.replace(/( \d+)?\.pdf$/i,"").replace(UU,"").trim(),fullP=()=>toast("No se pudo guardar el PDF. Puede que no quede espacio.");
 const isPdf=b=>{const u=new Uint8Array(b,0,Math.min(1024,b.byteLength));return String.fromCharCode(...u).includes("%PDF-")};
@@ -546,7 +566,8 @@ function fromNord(key,part){nordNow=key;if(part!=null&&key===curKey){curPart=par
  let i=it.findIndex((x,j)=>j>=Math.max(idx,0)&&hit(x));if(i<0)i=it.findIndex(hit);
  if(i>=0){if(key!==curKey||i!==idx){open(D.songs[it[i].id]?it[i].id:pickId(key),key,i,false);done()}return}
  const s=Object.values(D.songs).find(s=>s.links.includes(key));if(s){idx=-1;open(s.id,key,-1,false);done();toast(s.t+" no está en este setlist");return}
- if(k==="s")toast((name||Nord.label(key))+" no tiene canción enlazada",cur?"Enlazar con "+D.songs[cur].t:"",()=>{D.songs[cur].links.push(key);curKey=key;save();drawSong()});
+ /* Song sin canción: pantalla en blanco y sin avisos. idx se conserva para que Siguiente continúe el setlist */
+ if(k==="s"){cur=null;curKey=key;curPart=part||0;$("list").classList.remove("open");drawSong();track();mark()}
  else if(!D.cfg.read)toast("Programa "+Nord.label(key)+(name?" · "+name:""))}
 /* ---------- MIDI ---------- */
 let acc=null,mi=null,mo=null,teach=null;const lines=[];
@@ -574,7 +595,7 @@ let bt;function beat(){clearInterval(bt);$("beat").className="";$("beat").style.
 document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 const fill=(s,a)=>s.replaceChildren(...a.map(([v,t])=>{const o=E("option",0,t);o.value=v;return o})),banks=k=>[..."ABCDEFGHIJKLMNOP"].slice(0,Nord.per[k][2]).map((l,i)=>[i,"Banco "+l]);
 let ed=null;
-function editSong(id){const s=id?D.songs[id]:{id:uid(),t:"",a:"",k:"",tr:0,bpm:0,dur:0,txt:"",links:[]};ed={id:s.id,nu:!id,links:[...s.links],bt:s.bt?{...s.bt}:null,audio:null,pdf:s.pdf||null,pbuf:null};
+function editSong(id){const s=id?D.songs[id]:{id:uid(),t:"",a:"",k:"",tr:0,bpm:0,dur:0,txt:"",links:curKey&&!cur?[curKey]:[]};ed={id:s.id,nu:!id,links:[...s.links],bt:s.bt?{...s.bt}:null,audio:null,pdf:s.pdf||null,pbuf:null};
  $("sT").value=s.t;$("sA").value=s.a;$("sK").value=s.k;$("sTr").value=s.tr;$("sBpm").value=s.bpm||"";$("sDur").value=s.dur||"";$("sTxt").value=s.txt;$("sDel").hidden=!id;kinds();drawLinks();drawBt();drawPdf();drawSubs();$("dSong").showModal()}
 function kinds(){const k=$("sKind").value,b=$("sB").value;fill($("sB"),banks(k));if(b)$("sB").value=b;if($("sB").selectedIndex<0)$("sB").value=0;
  const B=$("sB").value;fill($("sP"),Array.from({length:Nord.per[k][0]},(_,n)=>{const q=D.nord[k][B+":"+n],nm=k==="s"?q&&q.n:q;return[n,Nord.label(Nord.key(k,B,n)).replace("Song ","")+(nm?" · "+nm:"")]}))}
@@ -660,11 +681,11 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v9 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v10 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
-const fs=d=>{if($("text").classList.contains("pdf")){D.cfg.pz=Math.round(Math.max(.5,Math.min(3,(D.cfg.pz||1)+d*.05))*100)/100;save();return pdfFit()}D.cfg[fsK()]=Math.max(14,Math.min(72,fsv()+d));save();apply()};
+const fs=d=>{if($("text").classList.contains("pdf"))return zBtn(d>0?1.2:1/1.2);D.cfg[fsK()]=Math.max(14,Math.min(72,fsv()+d));save();apply()};
 $("bRead").onclick=()=>{const x=$("text"),f=x.scrollTop/Math.max(1,x.scrollHeight);stopScroll();D.cfg.read=D.cfg.read?0:1;$("list").classList.remove("open");save();apply();x.scrollTop=f*x.scrollHeight};$("bMinus").onclick=()=>fs(-2);$("bPlus").onclick=()=>fs(2);$("bScroll").onclick=scroll;
 $("bPrev").onclick=()=>step(-1);$("bNext").onclick=()=>step(1);$("bList").onclick=()=>$("list").classList.add("open");$("bClose").onclick=()=>$("list").classList.remove("open");
 $("bEdit").onclick=()=>{edit=!edit;$("q").value="";drawList()};$("q").oninput=drawList;$("selSet").onchange=e=>useSet(e.target.value,true);
