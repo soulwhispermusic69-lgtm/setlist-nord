@@ -220,13 +220,13 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 12)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 13)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
  <div class="rowb"><button id="cRe">Buscar de nuevo</button><button id="cBank" class="pri">Comprobar bancos</button><button id="cTeach">Enseñar los 5 botones de Song</button></div><p id="cTeachT"></p><div id="cBankB" class="rowb"></div>
  <h3>Pantalla</h3><div class="rowb"><button id="cTheme">Cambiar entre oscuro y claro</button><button id="cBeat">Pulso del tempo</button></div>
- <h3>Biblioteca</h3><p id="cLib"></p>
+ <h3>Biblioteca</h3><p id="cLib"></p><p id="cAud"></p>
  <div class="rowb"><button id="cImp" class="pri">Importar archivo</button><button id="cExp">Guardar copia</button><button id="cWipe">Vaciar</button></div>
  <p>Admite la biblioteca de Setlist Nord (.json) y el export de GigBag Pro (.gbsg). También PDF sueltos: elige varios a la vez y cada uno va a su canción. Igual con los audios (MP3, M4A o WAV) que lleven el título en el nombre. La copia no lleva dentro los audios ni los PDF.</p><p id="cRes" role="status"></p><input id="file" type="file" multiple hidden>
  <h3>Mac y iPad</h3>
@@ -306,6 +306,8 @@ const DB={o:null,open(){return new Promise((r,j)=>{const q=indexedDB.open("setli
  w(f){return new Promise((r,j)=>{if(!DB.o)return j();const t=DB.o.transaction("k","readwrite");f(t.objectStore("k"));t.oncomplete=()=>r();t.onerror=t.onabort=()=>j(t.error)})},
  // audios: misma tienda, una clave por canción
  aGet(id){return new Promise((r,j)=>{if(!DB.o)return r();const q=DB.o.transaction("k").objectStore("k").get("audio:"+id);q.onsuccess=()=>r(q.result);q.onerror=j})},
+ aHas(id){return new Promise((r,j)=>{const q=DB.o.transaction("k").objectStore("k").count("audio:"+id);q.onsuccess=()=>r(q.result>0);q.onerror=j})},
+ aIds(){return new Promise((r,j)=>{if(!DB.o)return r([]);const q=DB.o.transaction("k").objectStore("k").getAllKeys(IDBKeyRange.bound("audio:","audio:\uffff"));q.onsuccess=()=>r([...new Set(q.result.map(k=>k.slice(6).split("/")[0]))]);q.onerror=j})},
  aPut(id,v){return DB.w(o=>o.put(v,"audio:"+id))},aDel(id){return DB.w(o=>{o.delete("audio:"+id);o.delete(IDBKeyRange.bound("audio:"+id+"/","audio:"+id+"/\uffff"))})},
  rGet(k){return new Promise((r,j)=>{if(!DB.o)return r();const q=DB.o.transaction("k").objectStore("k").get(k);q.onsuccess=()=>r(q.result);q.onerror=j})},rPut(k,v){return DB.w(o=>o.put(v,k))},
  pGet(id){return DB.rGet("pdf:"+id)},pPut(id,v){sy.ph.delete(id);return DB.w(o=>{o.put(v,"pdf:"+id);o.delete("ph:"+id)})},pDel(id){sy.ph.delete(id);return DB.w(o=>{o.delete("pdf:"+id);o.delete("ph:"+id)})},
@@ -329,7 +331,8 @@ function useSet(id,own){D.cfg.set=id;if(own)D.cfg.home=null;edit=false;$("q").va
 /* una Song del Nord sin canción en la app: se crea al tocarla, con su nombre del Nord */
 const ghost=k=>{const id=uid();D.songs[id]={id,t:(partsOf(k)||{}).n||Nord.label(k),a:"",k:"",tr:0,bpm:0,dur:0,txt:"",links:[k]};save();return id};
 /* ---------- Aviso ---------- */
-let tt;function toast(m,lab,fn){const t=$("toast"),b=t.lastElementChild;t.firstElementChild.textContent=m;b.hidden=!lab;b.textContent=lab||"";b.onclick=()=>{t.style.display="none";fn&&fn()};
+let tt;function toast(m,lab,fn){const t=$("toast"),b=t.lastElementChild,top=[...document.querySelectorAll("dialog[open]")].pop()||document.body;if(t.parentNode!==top)top.append(t);   // un <dialog> abierto tapa lo de fuera
+ t.firstElementChild.textContent=m;b.hidden=!lab;b.textContent=lab||"";b.onclick=()=>{t.style.display="none";fn&&fn()};
  t.style.display="flex";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",lab?9000:3000)}
 /* "-2" al final del título = el Nord va 2 semitonos abajo. Los acordes NO se mueven: se ven como en GigBag Pro */
 const nordTr=t=>{const m=/-\s*(\d)\b\.?(\s*Gm)?\s*$/.exec(t);return m?-m[1]:0};
@@ -527,7 +530,8 @@ const IOS=/iPad|iPhone/.test(navigator.userAgent)||(/Mac/.test(navigator.platfor
 let aWant=null;const askAudio=f=>{aWant=f;$("afile").click()};
 $("afile").onchange=async e=>{const f=e.target.files[0],fn=aWant;aWant=null;if(!f||!fn){e.target.value="";return}
  try{const o=await audRead(f);e.target.value="";if(!o)return toast("No se puede leer ese audio. Prueba con un MP3, M4A o WAV.");await fn(...o)}catch(x){e.target.value="";toast("No se pudo cargar el audio")}};
-async function audRead(f){const buf=await f.arrayBuffer(),type=f.type||({mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",aif:"audio/aiff",aiff:"audio/aiff",flac:"audio/flac"})[f.name.split(".").pop().toLowerCase()]||"";
+const audType=n=>({mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",wav:"audio/wav",aif:"audio/aiff",aiff:"audio/aiff",flac:"audio/flac"})[n.split(".").pop().toLowerCase()]||"";
+async function audRead(f){const buf=await f.arrayBuffer(),type=f.type||audType(f.name);
   const u=URL.createObjectURL(new Blob([buf],{type}));let dur=await new Promise(r=>{const a=new Audio(),t=setTimeout(()=>r(0),6000);a.preload="metadata";a.onloadedmetadata=()=>{clearTimeout(t);r(a.duration||1)};a.onerror=()=>{clearTimeout(t);r(0)};a.src=u;a.load()});URL.revokeObjectURL(u);if(!dur)dur=await dec(axMk().c,buf.slice(0)).then(b=>b.duration,()=>0);
   return dur?[{name:f.name,dur:isFinite(dur)?Math.round(dur):0},{buf,type}]:null}
 /* varios audios a la vez: el nombre del archivo tiene que ser el título. "B10 Título.mp3" además dice en qué Song está, por si hay títulos repetidos.
@@ -536,11 +540,22 @@ const isAud=f=>/\.(mp3|m4a|aac|wav|aiff?|flac)$/i.test(f.name)||/^audio\//.test(
 function songOfAud(name){const n=name.replace(/\.[^.]+$/,""),m=/^\s*([A-P])\s?(\d{1,2})[\s_.-]+(.+)$/.exec(n),by=t=>{const k=tKey(t);return k?Object.values(D.songs).filter(s=>tKey(s.t)===k):[]};
  if(m){const k=Nord.key("s","ABCDEFGHIJKLMNOP".indexOf(m[1]),m[2]-1),c=by(m[3]);if(c.length)return c.find(s=>s.links.includes(k))||(c.length===1?c[0]:null)}
  const x=by(n),c=x.length?x:by(n.replace(/^\s*\d{1,3}[\s_.-]+/,""));return c.length===1?c[0]:null}
-async function impAud(F){const no=[],bad=[];let n=0,keep=0,z=0,i=0;for(const f of F){toast("Guardando audio "+(++i)+" de "+F.length+"…");const s=songOfAud(f.name);if(!s){no.push(f.name);continue}
-  if(s.bt&&(s.bt.stems||await DB.aGet(s.id))){keep++;continue}const o=await audRead(f).catch(()=>null);if(!o){bad.push(f.name);continue}try{await DB.aPut(s.id,o[1])}catch(e){full();no.push(...F.slice(i-1).map(x=>x.name));break}
-  if(!D.songs[s.id]){await DB.aDel(s.id);continue}D.songs[s.id].bt={vol:1,...D.songs[s.id].bt,name:o[0].name};n++;z+=f.size;save();if(cur===s.id)track(true)}
- toast([n?n+(n===1?" audio guardado (":" audios guardados (")+Math.max(1,Math.round(z/1048576))+" MB)":"Ningún audio nuevo",keep?keep+" ya estaban y no los he cambiado":"",no.length+bad.length?"Sin guardar: "+(no.length+bad.length)+" (lista en Ajustes)":""].filter(Boolean).join(". "));
- $("cRes").textContent=[no.length?"Audios sin canción con ese título: "+no.join(", ")+". Puedes ponerlos con el botón Audio de cada canción.":"",bad.length?"No se pueden leer: "+bad.join(", ")+".":""].filter(Boolean).join(" ")}
+/* mira los primeros bytes en vez de abrir el audio: en el iPad, abrir o descodificar muchos seguidos tarda minutos y puede cerrar la página */
+function audOk(buf){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength)),t=String.fromCharCode(...b),x=buf.byteLength>1000;return x&&(t.startsWith("ID3")||b[0]===255&&(b[1]&224)===224||t.slice(4,8)==="ftyp"||t.startsWith("RIFF")||t.startsWith("FORM")||t.startsWith("fLaC"))}
+/* el aviso flotante queda detrás de Ajustes: el progreso y el resultado se escriben dentro */
+const impSay=t=>{const r=$("cRes");r.style.whiteSpace="pre-line";r.textContent=t};
+async function impAud(F){const no=[],bad=[],err=[];let n=0,keep=0,z=0,i=0,stop=false;impSay("Preparando "+F.length+" audios…");$("cRes").scrollIntoView({block:"nearest"});
+ for(const f of F){impSay("Guardando audio "+(++i)+" de "+F.length+". No cierres la app.\n"+f.name);const s=songOfAud(f.name);if(!s){no.push(f.name);continue}
+  if(stop){err.push(f.name);continue}
+  if(s.bt&&(s.bt.stems||await DB.aHas(s.id).catch(()=>false))){keep++;continue}
+  const type=f.type||audType(f.name);let buf;try{buf=await f.arrayBuffer()}catch(e){bad.push(f.name+" (no se pudo abrir; si está en iCloud, descárgalo antes en Archivos)");continue}
+  if(!audOk(buf)){bad.push(f.name+" (no parece un audio)");continue}
+  try{await DB.aPut(s.id,{buf,type,name:f.name});if(!await DB.aHas(s.id))throw 0}catch(e){err.push(f.name);stop=!!e&&e.name==="QuotaExceededError";continue}
+  if(!D.songs[s.id]){await DB.aDel(s.id);continue}D.songs[s.id].bt={vol:1,...D.songs[s.id].bt,name:f.name};n++;z+=f.size;save();if(cur===s.id)track(true)}
+ const m=[n?n+(n===1?" audio guardado (":" audios guardados (")+Math.max(1,Math.round(z/1048576))+" MB)":"Ningún audio nuevo",keep?keep+" ya estaban y no los he cambiado":"",no.length+bad.length+err.length?"Sin guardar: "+(no.length+bad.length+err.length)+" (lista en Ajustes)":""].filter(Boolean);toast(m.join(". "));
+ impSay(["Terminado: "+m.slice(0,2).map((x,i)=>i?x:x.replace("Ningún","ningún")).filter(x=>!/^Sin guardar/.test(x)).join(". ")+".",no.length?"Audios sin canción con ese título: "+no.join(", ")+". Puedes ponerlos con el botón Audio de cada canción.":"",bad.length?"No se pueden leer: "+bad.join(", ")+".":"",err.length?"No se pudieron guardar"+(stop?" porque no queda espacio":"")+": "+err.join(", ")+".":""].filter(Boolean).join("\n"));lib()}
+/* audios que quedaron guardados sin apuntar en su canción porque la app se cerró a mitad de la carga */
+async function audFix(){let n=0;for(const id of await DB.aIds()){const s=D.songs[id];if(!s||s.bt||!await DB.aHas(id))continue;const v=await DB.aGet(id);if(v&&v.buf){s.bt={vol:1,name:v.name||s.t};n++}}if(n){save();track(true)}}
 const full=()=>toast("No se pudo guardar el audio. Puede que no quede espacio.");
 $("tLoad").onclick=()=>{const id=cur;askAudio(async(m,v)=>{const s=D.songs[id];if(!s)return;try{await DB.aPut(id,v)}catch(e){return full()}s.bt={vol:1,...s.bt,name:m.name};save();if(cur===id)track(true)})};
 $("bAud").onclick=()=>{const b=$("trk"),on=b.className!=="on miss";b.className=on?"on miss":"";$("tMiss").textContent="Un audio entero, o pistas separadas:";$("tLoad").hidden=false};
@@ -665,14 +680,14 @@ function imp(j){if(Array.isArray(j)){let n=0,u=0;const by={};Object.values(D.son
    const id=g.id||uid();D.songs[id]={id,t,a:g.artist||"",k:g.key||"",tr:0,bpm:+g.tempo||0,dur:+g.duration||0,txt:x,links:[]};n++});toast(n+" canciones nuevas, "+u+" actualizadas")}
  else if(j&&j.songs&&j.sets&&j.nord){const c={...blank().cfg,...D.cfg,...(j.cfg||{})},old=D.songs;D={...blank(),...j,cfg:c};for(const[id,s]of Object.entries(D.songs))D.songs[id]={id,t:"",a:"",k:"",tr:0,bpm:0,dur:0,txt:"",links:[],...(old[id]&&old[id].bt?{bt:old[id].bt}:{}),...(old[id]&&old[id].pdf?{pdf:old[id].pdf}:{}),...s};noGuess();syReset();if(!D.sets.some(s=>s.id===c.set))c.set=D.sets[0].id;toast(Object.keys(D.songs).length+" canciones importadas")}
  else throw 0;cur=curKey=null;idx=-1;save();apply();drawList();drawSong();track();lib()}
-$("cImp").onclick=()=>$("file").click();let impB=false;$("file").onchange=async e=>{const F=[...e.target.files];e.target.value="";if(!F.length||impB)return;impB=true;try{const P=F.filter(f=>/\.pdf$/i.test(f.name)||f.type==="application/pdf"),U=F.filter(f=>!P.includes(f)&&isAud(f));
-  for(const f of F.filter(f=>!P.includes(f)&&!U.includes(f))){const j=JSON.parse(await f.text());if(j&&j.paquete){if(!Object.keys(D.songs).length){toast("Importa primero tu biblioteca y después este archivo.");continue}toast("Guardando PDF y nombres…");await impEnd(await impPack(j))}else imp(j)}if(P.length)await impEnd(await impPdf(P));if(U.length)await impAud(U)}catch(x){toast("Ese archivo no es una biblioteca de Setlist Nord ni de GigBag")}finally{impB=false}};
+$("cImp").onclick=()=>$("file").click();let impB=false;$("file").onchange=async e=>{const F=[...e.target.files];e.target.value="";if(!F.length)return impSay("No ha llegado ningún archivo. Vuelve a elegirlos.");if(impB)return toast("Todavía se está guardando lo anterior.");impB=true;impSay("");try{const P=F.filter(f=>/\.pdf$/i.test(f.name)||f.type==="application/pdf"),U=F.filter(f=>!P.includes(f)&&isAud(f));
+  for(const f of F.filter(f=>!P.includes(f)&&!U.includes(f))){const j=JSON.parse(await f.text());if(j&&j.paquete){if(!Object.keys(D.songs).length){toast("Importa primero tu biblioteca y después este archivo.");continue}toast("Guardando PDF y nombres…");await impEnd(await impPack(j))}else imp(j)}if(P.length)await impEnd(await impPdf(P));if(U.length)await impAud(U)}catch(x){const t="Ese archivo no es una biblioteca de Setlist Nord ni de GigBag";toast(t);impSay(t+".")}finally{impB=false}};
 $("cExp").onclick=()=>saveFile(JSON.stringify(D),"Setlist Nord copia "+new Date().toISOString().slice(0,10)+".json");
 async function saveFile(t,n){const f=new File([t],n,{type:"application/json"});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPad|iPhone|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){await navigator.share({files:[f]});return}}catch(e){if(e.name==="AbortError")return}
  const a=E("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("cWipe").onclick=e=>sure(e.target,()=>{D=blank();syOff();DB.aWipe().catch(()=>{});cur=curKey=null;idx=-1;save();apply();drawList();drawSong();track();lib()});
-const lib=()=>$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+D.sets.length+" setlists, "+Object.keys(D.nord.s).length+" Songs y "+Object.keys(D.nord.p).length+" programas del Nord.";
+const lib=()=>{$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+D.sets.length+" setlists, "+Object.keys(D.nord.s).length+" Songs y "+Object.keys(D.nord.p).length+" programas del Nord.";DB.aIds().then(L=>{const n=L.filter(id=>D.songs[id]&&D.songs[id].bt).length;$("cAud").textContent=n===1?"1 canción con audio en este aparato.":n+" canciones con audio en este aparato."}).catch(()=>{})}
 /* ---------- Ajustes ---------- */
 fill($("cCh"),Array.from({length:16},(_,i)=>[i+1,i+1]));
 function liveBar(){const h=$("bRead"),n=$("nav"),b=["bMinus","bPlus","bScroll","vw"].map($);if(D.cfg.read)b.forEach(x=>h.before(x));else b.forEach(x=>$("bAud").before(x))}
@@ -698,7 +713,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v12 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v13 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
@@ -858,7 +873,7 @@ $("yR").value=SYR;
  if(seed&&seed.nord.c&&!D.nord.c){D.nord.c=seed.nord.c;save()}   // bibliotecas guardadas antes de la v5
  if(seed&&seed.nombres&&D.cfg.nm!==9){names(seed.nombres);D.cfg.nm=9;save()}
  if(noGuess())save();
- apply();drawList();drawSong();track();state();midi();if(DB.o)syStart();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+ apply();drawList();drawSong();track();state();midi();if(DB.o){syStart();audFix().catch(()=>{})}if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
 </script>
 </body>
 </html>
