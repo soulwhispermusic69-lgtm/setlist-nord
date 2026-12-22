@@ -222,7 +222,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 15)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 16)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -388,7 +388,7 @@ function welcome(){const x=$("text"),p=E("p","empty",Object.keys(D.songs).length
    El programa se guarda también en la base de datos para que funcione sin internet. */
 let vw="txt",vwId=null,pTok=0,pDoc=null,pObs=null,pW=0;
 function drawVw(){const s=D.songs[cur];$("vw").hidden=!(s&&s.pdf);[["vTxt","txt"],["vPdf","pdf"]].forEach(([b,v])=>{$(b).classList.toggle("on",v===vw);$(b).setAttribute("aria-pressed",v===vw)});
- const z=!!(s&&s.pdf&&vw==="pdf");[["bMinus","A−","−","Letra más pequeña","Alejar el PDF"],["bPlus","A+","+","Letra más grande","Acercar el PDF"]].forEach(([b,t,u,l,m])=>{$(b).textContent=z?u:t;$(b).setAttribute("aria-label",z?m:l)})}
+ const z=!!(s&&s.pdf&&vw==="pdf");$("bScroll").disabled=z;[["bMinus","A−","−","Letra más pequeña","Alejar el PDF"],["bPlus","A+","+","Letra más grande","Acercar el PDF"]].forEach(([b,t,u,l,m])=>{$(b).textContent=z?u:t;$(b).setAttribute("aria-label",z?m:l)})}
 const setVw=v=>{vw=D.cfg.view=v;save();drawSong()};$("vTxt").onclick=()=>setVw("txt");$("vPdf").onclick=()=>setVw("pdf");
 let pLib=null;
 function pdfLib(){return pLib||(pLib=(async()=>{const k="lib:pdf-3.11.174",a=$("pj1");let t=a?[a.textContent,$("pj2").textContent]:await DB.rGet(k).catch(()=>null);
@@ -645,7 +645,7 @@ function atKeys(s){const x=$("text"),H=x.clientHeight,pdf=vw==="pdf"&&!!s.pdf,G=
 const atY=(K,t)=>{let i=1;while(i<K.length&&K[i][0]<=t)i++;if(i>=K.length)return K[K.length-1][1];const[a,p]=K[i-1],[b,q]=K[i];return b>a?p+(q-p)*(t-a)/(b-a):q};
 /* segundo que corresponde a una altura: el último en que la letra está ahí, para no repetir un solo que ya ha pasado */
 const atT=(K,y)=>{if(y<2)return 0;for(let i=1;i<K.length;i++){const[a,p]=K[i-1],[b,q]=K[i];if(q>y&&q>p)return a+(b-a)*Math.max(0,y-p)/(q-p)}return K[K.length-1][0]};
-function scroll(){if(sc)return stopScroll();const x=$("text"),s=D.songs[cur];if(!s)return;$("bScroll").classList.add("pri");
+function scroll(){if(sc)return stopScroll();const x=$("text"),s=D.songs[cur];if(!s||vw==="pdf"&&s.pdf)return;$("bScroll").classList.add("pri");
  const sig=()=>x.scrollHeight+"/"+x.clientHeight+"/"+x.clientWidth+"/"+(auUrl?P.duration:0),live=()=>!!auUrl&&auId===s.id&&!P.paused;let K=atKeys(s),k=sig();
  sc={p:x.scrollTop,set:x.scrollTop,t:performance.now(),c:atT(K,x.scrollTop),off:0,au:live()};
  const f=n=>{if(!sc)return;const dt=Math.min(.25,(n-sc.t)/1000),g=sig();sc.t=n;if(g!==k){k=g;K=atKeys(s);sc.p=sc.set=x.scrollTop}
@@ -747,7 +747,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v15 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v16 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
