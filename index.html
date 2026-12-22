@@ -137,17 +137,31 @@ dialog::backdrop{background:#000a}
 @media (max-width:600px){#nav{flex-wrap:wrap}#nav #vw{order:-1;flex:1 1 100%}#nav #vw button{flex:1;min-height:40px}#bAud{font-size:0!important}#bAud::before{content:"♪";font-size:20px}.read #vw button{min-width:38px;padding:0 7px}}
 /* modo lectura: letra y acordes mandan; el resto queda en una barra fina arriba y otra abajo */
 #cBleB{background:var(--bg);border-radius:10px;padding:12px 14px;margin:0 0 10px}#cBleB p{margin:0 0 8px}#cBleB ol{margin:0;padding-left:22px;line-height:1.45}#cBleB li{margin:4px 0}
-.read #app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"head" "text" "parts"}
+.read #app{--side:92px;grid-template:auto minmax(0,1fr)/minmax(0,1fr) var(--side);grid-template-areas:"head parts" "text parts"}
 .read #list,.read #bList,.read #bSong,.read #bCfg,.read #meta,.read #led span,.read #tEq,.read #tTr,.read #pb,.read #bAud,.read #bSounds,.read #trk.miss{display:none}
-.read #bPrev,.read #bNext{flex:1 1 0;max-width:none;min-width:0;font-size:15px}.read #nav button.pri:not(#bScroll){background:var(--raise);border-color:var(--line);color:var(--ink);font-weight:500}.read #bPrev{text-align:left}.read #bNext{text-align:right}.read #bPrev::before{content:"‹  "}.read #bNext::after{content:"  ›"}
+/* columna: #trk y #nav se disuelven y el orden lo pone cada botón */
+.read #parts{display:flex;flex-direction:column;gap:8px;padding:8px;border-top:0;border-left:1px solid var(--line);overflow-y:auto;scrollbar-width:none}.read #parts::-webkit-scrollbar{display:none}
+.read #nav,.read #trk.on:not(.miss){display:contents}
+.read #parts button{width:100%;min-width:0;max-width:none;min-height:46px;padding:0 4px;flex:none}
+.read #parts #bScroll,.read #trk #bScroll{flex:none;min-width:0;max-width:none}
+.read #bRead{order:1}.read #nav #vw{order:2;flex:none;flex-direction:column}.read #bPlus{order:3}.read #bMinus{order:4}.read #tVolL{order:5;margin-top:auto}.read #parts #bScroll{order:6;min-height:60px;margin-top:auto}.read #parts #tPlay{order:7;min-height:60px}.read #tStop{order:8}.read #bPrev{order:9}.read #bNext{order:10}
+.read #nav #vw button{flex:none}.read #vw button:first-child{border-radius:10px 10px 0 0}.read #vw button:last-child{border-radius:0 0 10px 10px;border-left:1px solid var(--line);border-top:0}.read #vw button.on{border-color:var(--ink)}
+.read #tTime,.read #tMiss,.read #tLoad{display:none}
+.read #tVolL{position:relative;flex:none;width:100%;max-width:none;height:190px;font-size:11px;justify-content:center;align-items:flex-end}.read #tVol{position:absolute;width:168px;left:50%;top:84px;transform:translate(-50%,-50%) rotate(-90deg)}
+.read #parts #bPrev,.read #parts #bNext{min-height:76px;padding:4px 3px;font-size:12px;font-weight:500;line-height:1.15;white-space:normal;background:var(--raise);border-color:var(--line);color:var(--ink)}.read #parts #bPrev:disabled,.read #parts #bNext:disabled{color:var(--dim)}
+.read #bPrev span,.read #bNext span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.read #bPrev::before,.read #bNext::before{display:block;font-size:20px;line-height:1;content:"‹"}.read #bNext::before{content:"›"}
 #bRead{min-width:84px;font-size:18px;font-weight:700;border-color:var(--red)}.read #bRead{background:var(--red);color:#fff}
 .read #head{padding:6px 14px;gap:10px;background:transparent}.read #title{font-size:17px;color:var(--dim)}
 .read #ntr{display:flex;align-items:baseline;gap:6px;padding:4px 10px}.read #ntr[hidden]{display:none}.read #ntr b{font-size:19px}
-.read #head #bMinus,.read #head #bPlus{min-width:44px;padding:0 8px;font-size:14px;background:transparent;color:var(--dim)}
+.read #parts #bMinus,.read #parts #bPlus{font-size:14px;background:transparent;color:var(--dim)}
 .read #text{padding:14px clamp(12px,3vw,40px) 50vh;line-height:1.42;font-weight:500}
 .read #text .seg u{font-size:.92em}.read #text .sec{font-size:.7em}
-.read #parts{padding:6px 14px}.read #toast{bottom:134px}
-@media (max-width:600px){#head #bSong,#head #bCfg{font-size:0;min-width:42px;padding:0}#bSong::before{content:"✎";font-size:20px}#bCfg::before{content:"⚙\FE0E";font-size:21px}#bRead{min-width:60px;font-size:16px!important}.read #head{padding:5px 10px;gap:6px}.read #head #bMinus,.read #head #bPlus{display:none}.read #parts{padding:5px 8px}.read #text{padding:10px 12px 50vh}}
+.read #toast{bottom:24px}
+@media (max-width:600px){#head #bSong,#head #bCfg{font-size:0;min-width:42px;padding:0}#bSong::before{content:"✎";font-size:20px}#bCfg::before{content:"⚙\FE0E";font-size:21px}#bRead{min-width:60px;font-size:16px!important}.read #head{padding:5px 10px;gap:6px}.read #app{--side:68px}.read #parts{padding:6px 5px;gap:6px}.read #parts #bMinus,.read #parts #bPlus{display:none}.read #parts #bScroll{font-size:16px}.read #tVolL{height:142px}.read #tVol{width:122px;top:61px}.read #text{padding:10px 12px 50vh}}
+/* poca altura (iPad con el navegador recortado, móvil tumbado): dos columnas para que quepa todo */
+@media (max-height:700px){.read #parts #bMinus,.read #parts #bPlus{display:none}}
+@media (max-height:840px){.read #parts{gap:6px}.read #tVolL{height:142px}.read #tVol{width:122px;top:61px}.read #parts #bPrev,.read #parts #bNext{min-height:66px}.read #parts #bScroll,.read #parts #tPlay{min-height:48px}.read #parts button{min-height:42px}}
+@media (max-height:560px){.read #app{--side:150px}.read #parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:space-between}.read #parts #bScroll,.read #tVolL{margin-top:0}.read #tVolL{grid-column:2;grid-row:1/span 3}.read #bRead,.read #vw{grid-column:1}.read #vw{grid-row:2/span 2}.read #parts #bScroll{grid-area:4/1/span 2/1;height:100%}.read #tPlay{grid-area:4/2}.read #tStop{grid-area:5/2}.read #bPrev{grid-area:6/1}.read #bNext{grid-area:6/2}}
 #trows{display:grid;gap:8px}#trows .tr{display:grid;grid-template-columns:minmax(0,150px) 124px minmax(0,1fr);gap:10px;align-items:center}#trows .off{opacity:.55}#trows .tr button.on{background:var(--ok);border-color:var(--ok);color:#10261a;font-weight:600}
 @media (max-width:600px){#trows .tr{grid-template-columns:minmax(0,1fr) 112px}#trows .tr .fd{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){#list{transition:none}}
@@ -222,7 +236,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 16)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 17)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -374,7 +388,7 @@ function drawList(){const q=nz($("q").value.trim());let r;
 let idx=-1;
 function mark(scroll){const lis=[...$("items").children];const q=$("q").value.trim();
  lis.forEach(l=>l.classList.toggle("on",q?l.dataset.id===cur:!(curKey&&!cur)&&+l.dataset.i===idx));if(scroll){const o=lis.find(l=>l.classList.contains("on"));o&&o.scrollIntoView({block:"nearest"})}
- const it=set().items,nm=i=>it[i]?D.songs[it[i].id]?D.songs[it[i].id].t:it[i].k?(partsOf(it[i].k)||{}).n||Nord.label(it[i].k):"":"";$("bPrev").textContent=nm(idx-1)||"Anterior";$("bPrev").disabled=idx<1;$("bNext").textContent=nm(idx+1)||(it.length?"Fin del set":"Siguiente");$("bNext").disabled=!nm(idx+1)}
+ const it=set().items,nm=i=>it[i]?D.songs[it[i].id]?D.songs[it[i].id].t:it[i].k?(partsOf(it[i].k)||{}).n||Nord.label(it[i].k):"":"";$("bPrev").replaceChildren(E("span",0,nm(idx-1)||"Anterior"));$("bPrev").disabled=idx<1;$("bNext").replaceChildren(E("span",0,nm(idx+1)||(it.length?"Fin del set":"Siguiente")));$("bNext").disabled=!nm(idx+1)}
 function drawParts(){const p=partsOf(curKey);$("pb").hidden=!p&&!(cur&&curKey&&curKey[0]==="s");if($("pb").hidden){$("pb").style.display="none";return}$("pb").style.display="";
  $("pb").replaceChildren(...[0,1,2,3,4].map(i=>{const o=subOf(curKey,i),b=E("button",(i===curPart?"on":"")+(o?" sub":""));b.append(E("em",0,i+1+(o?" · nuevo":"")),E("span",0,o?progN(o):origN(curKey,i)));b.onclick=()=>{curPart=i;drawParts();if(!canSend())return;if(o){link.go(o);nordNow=o}else{link.part(i,curKey);nordNow=curKey}};return b}))}
 function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&(D.cfg.view==="pdf"||!s.txt.trim())?"pdf":"txt"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
@@ -723,8 +737,8 @@ $("cWipe").onclick=e=>sure(e.target,()=>{D=blank();syOff();DB.aWipe().catch(()=>
 const lib=()=>{$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+D.sets.length+" setlists, "+Object.keys(D.nord.s).length+" Songs y "+Object.keys(D.nord.p).length+" programas del Nord.";DB.aIds().then(L=>{const n=L.filter(id=>D.songs[id]&&D.songs[id].bt).length;$("cAud").textContent=n===1?"1 canción con audio en este aparato.":n+" canciones con audio en este aparato."}).catch(()=>{})}
 /* ---------- Ajustes ---------- */
 fill($("cCh"),Array.from({length:16},(_,i)=>[i+1,i+1]));
-function liveBar(){const h=$("bRead"),n=$("nav"),b=["bMinus","bPlus","vw"].map($);if(D.cfg.read)b.forEach(x=>h.before(x));else b.forEach(x=>$("bAud").before(x));autoAt()}
-function autoAt(){const t=$("trk");if(t.className==="on")$("tTime").before($("bScroll"));else(D.cfg.read?$("bAud"):$("vw")).before($("bScroll"))}
+function liveBar(){if(D.cfg.read)$("nav").append($("bRead"));else $("bSong").before($("bRead"));autoAt()}
+function autoAt(){const t=$("trk");if(t.className==="on")$("tTime").before($("bScroll"));else $("vw").before($("bScroll"))}
 function apply(){document.documentElement.dataset.theme=D.cfg.theme;document.body.classList.toggle("read",!!D.cfg.read);$("bRead").setAttribute("aria-pressed",!!D.cfg.read);liveBar();$("text").style.setProperty("--fs",fsv()+"px");link.ch=D.cfg.ch;link.vals=D.cfg.vals||null;const bk=D.cfg.bank3;link.tx=bk?bk.tx:"p125";link.rx=bk?bk.rx:"p125";link.slow=bk?bk.slow:0;link.fixed=!!bk;$("cCh").value=D.cfg.ch;beat()}
 const cfg=()=>{lib();state();syDraw();$("log").textContent=lines.join("\n")||"Aquí verás los mensajes al cambiar de Song o programa.";$("dCfg").showModal()};$("bCfg").onclick=$("led").onclick=cfg;$("led").onkeydown=e=>{if(e.key==="Enter")cfg()};
 const portSel=(id,k)=>$(id).onchange=e=>{const v=e.target.value;if(v==="+ble"){e.target.value=D.cfg[k]||"";if(e.target.selectedIndex<0)e.target.value="";return ble()}D.cfg[k]=v;save();acc&&ports()};portSel("cIn","in");portSel("cOut","out");
@@ -747,7 +761,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v16 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v17 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
