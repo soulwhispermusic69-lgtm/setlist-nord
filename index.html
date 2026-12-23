@@ -236,7 +236,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 18)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 19)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -769,7 +769,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v18 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v19 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
@@ -912,6 +912,11 @@ function syDraw(){const on=!!sy.c;$("yOff").hidden=on;$("yOn").hidden=!on;$("yS"
   c.onclick=()=>{const o={};SYF.forEach(k=>o[k]=s[k]);if(s.pdf&&s.pdf.h)o.pdf={h:s.pdf.h,n:s.pdf.n,...(s.pdf.u?{u:1}:{})};SYF.forEach(k=>s[k]=a[k]);if(a.pdf)s.pdf={...a.pdf};else if(s.pdf&&s.pdf.h)delete s.pdf;s.alt=s.alt.filter(y=>y!==a);s.alt.push({...o,id:sh(stab(o)),d:a.d,w:a.w,sw:a.sw?0:1});save();cur=s.id;curKey=s.links[0]||null;idx=set().items.findIndex(x=>x.id===cur);vwId=null;drawList();drawSong();track();syDraw();syAt(500)};
   q.onclick=()=>sure(q,()=>{s.alt=s.alt.filter(y=>y!==a);if(!s.alt.length)delete s.alt;save();syDraw()});r.append(c,q);d.append(E("span",0,s.t+": "+(df.join(", ")||"igual")+". Puesta la "+(a.sw?"del "+a.d:"del otro aparato")),r);return d})]:[]));
  DB.rGet("sync:antes").then(v=>$("yOld").hidden=!v).catch(()=>{})}
+/* v19: Songs nuevas de los bancos E y F. Solo añade lo que falta: no cambia canciones, enlaces ni setlists que ya estén */
+function addEF(seed){let n=0;for(const[k,x]of Object.entries(seed.nord.s)){if(!/^[45]:/.test(k))continue;const l="s:"+k;if(!D.nord.s[k]){D.nord.s[k]={n:x.n,p:[...x.p]};n++}
+  if(Object.values(D.songs).some(s=>s.links.includes(l)))continue;const o=Object.values(seed.songs).find(s=>s.links.includes(l)),s=o&&D.songs[o.id];if(s){s.links.push(l);n++}}
+ for(const b of["b4","b5"]){const t=seed.sets.find(t=>t.id===b);if(!t||D.sets.some(s=>s.id===b))continue;const items=t.items.filter(x=>D.songs[x.id]&&D.songs[x.id].links.includes(x.k)).map(x=>({...x}));if(!items.length)continue;const i=D.sets.findIndex(s=>s.id==="b7");D.sets.splice(i<0?D.sets.length:i,0,{id:b,name:t.name,items});n++}
+ D.cfg.ef=1;vsC=vsS=null;save();return n}
 $("yGo").onclick=async()=>{const k=$("yK").value.trim(),r=$("yR").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/+$/,"");if(!k)return $("yK").focus();if(!/^[\w.-]+\/[\w.-]+$/.test(r))return $("yR").focus();const T=$("yE");T.textContent="Comprobando…";$("yGo").disabled=true;const c=sy.c={r,k};
  try{if(!globalThis.crypto||!crypto.subtle)throw{m:"Este navegador no puede sincronizar."};const x=await gh("GET","");if(x.s!==200)throw{m:"No encuentro "+r+" con esta clave. Al crearla hay que elegir Only select repositories y marcar ese."};const j=x.json();if(j.private!==true)throw{m:"Ese espacio es público. No subo nada: tus letras las vería cualquiera."};
   await DB.rPut("sync:key",c);$("yK").value="";T.textContent="";sy.stop=false;sy.fail=0;syDraw();syRun()}
@@ -929,6 +934,7 @@ $("yR").value=SYR;
  if(seed&&!Object.keys(D.nord.s).length){D.nord.s=seed.nord.s;save()}
  if(seed&&seed.nord.c&&!D.nord.c){D.nord.c=seed.nord.c;save()}   // bibliotecas guardadas antes de la v5
  if(seed&&seed.nombres&&D.cfg.nm!==9){names(seed.nombres);D.cfg.nm=9;save()}
+ if(seed&&!D.cfg.ef)addEF(seed);
  if(noGuess())save();
  apply();drawList();drawSong();track();state();midi();if(DB.o){syStart();audFix().catch(()=>{}).then(afFix)}else afFix();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
 </script>
