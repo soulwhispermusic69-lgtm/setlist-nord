@@ -236,15 +236,15 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 17)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 18)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
  <div class="rowb"><button id="cRe">Buscar de nuevo</button><button id="cBank" class="pri">Comprobar bancos</button><button id="cTeach">Enseñar los 5 botones de Song</button></div><p id="cTeachT"></p><div id="cBankB" class="rowb"></div>
  <h3>Pantalla</h3><div class="rowb"><button id="cTheme">Cambiar entre oscuro y claro</button><button id="cBeat">Pulso del tempo</button></div>
- <h3>Biblioteca</h3><p id="cLib"></p><p id="cAud"></p>
- <div class="rowb"><button id="cImp" class="pri">Importar archivo</button><button id="cExp">Guardar copia</button><button id="cWipe">Vaciar</button></div>
- <p>Admite la biblioteca de Setlist Nord (.json) y el export de GigBag Pro (.gbsg). También PDF sueltos: elige varios a la vez y cada uno va a su canción. Igual con los audios (MP3, M4A o WAV) que lleven el título en el nombre. La copia no lleva dentro los audios ni los PDF.</p><p id="cRes" role="status"></p><input id="file" type="file" multiple hidden>
+ <h3>Biblioteca</h3><p id="cLib"></p><p id="cAud"></p><p id="cDon"></p>
+ <div class="rowb"><button id="cImp" class="pri">Importar archivo</button><button id="cDir">Cargar carpeta de audios</button><button id="cExp">Guardar copia</button><button id="cWipe">Vaciar</button></div>
+ <p>Admite la biblioteca de Setlist Nord (.json) y el export de GigBag Pro (.gbsg). También PDF sueltos: elige varios a la vez y cada uno va a su canción. Igual con los audios (MP3, M4A o WAV) que lleven el título en el nombre. "Cargar carpeta de audios" mete de una vez la carpeta entera, con sus subcarpetas, y no cambia los que ya hay. La copia no lleva dentro los audios ni los PDF.</p><p id="cRes" role="status"></p><input id="file" type="file" multiple hidden><input id="fdir" type="file" webkitdirectory hidden>
  <h3>Mac y iPad</h3>
   <div id="yOff"><p>Junta los cambios de letras, acordes, PDF y setlists en un espacio privado tuyo de GitHub. Los audios no se envían.</p>
   <div class="g"><label class="f"><span>Espacio</span><input id="yR" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label class="f"><span>Clave</span><input id="yK" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label></div>
@@ -458,6 +458,12 @@ async function impEnd(r){save();await DB.put(JSON.stringify(D)).catch(()=>{});dr
  $("cRes").textContent=r.no.length?"PDF que no son de ninguna canción de la app: "+r.no.join(", ")+". Puedes ponerlos desde Editar > PDF.":""}
 /* ---------- Backing track ---------- */
 const au=new Audio();au.preload="auto";
+/* El archivo del Mac puede oír los MP3 de la carpeta Música/AUDIOS SETLIST NORD aunque el navegador haya perdido los suyos.
+   El navegador no deja pasar archivos sueltos por Web Audio: van en un reproductor aparte, con volumen y sin EQ */
+const af=new Audio();af.preload="auto";let AF={};const AFD=(m=>m&&location.protocol==="file:"?"file://"+m[0]+"Music/AUDIOS SETLIST NORD/":"")(/^\/Users\/[^/]+\//.exec(location.pathname)),afUrl=id=>AFD&&AF[id]?AFD+AF[id].split("/").map(encodeURIComponent).join("/"):"";
+const afOk=u=>new Promise(r=>{const a=new Audio(),t=setTimeout(()=>r(false),5000),e=x=>{clearTimeout(t);a.removeAttribute("src");r(x)};a.preload="metadata";a.onloadedmetadata=()=>e(true);a.onerror=()=>e(false);a.src=u});
+/* cada canción de la lista sin audio apunta a su archivo; las que él quitó a mano no vuelven */
+function afFix(){if(!AFD)return;let n=0;for(const id in AF){const s=D.songs[id];if(s&&!s.bt&&!(D.cfg.nof||[]).includes(id)){s.bt={vol:1,name:AF[id].split("/").pop()};n++}}if(n){save();track(true)}}
 /* El volumen y la EQ van por Web Audio: en iPad y iPhone audio.volume no se puede cambiar.
    audio -> 5 filtros -> (limitador si algo sube) -> volumen -> salida */
 const BANDS=[["Graves","80 Hz",80,"lowshelf"],["Medios-graves","250 Hz",250,"peaking"],["Medios","1 kHz",1000,"peaking"],["Presencia","4 kHz",4000,"peaking"],["Agudos","10 kHz",10000,"highshelf"]],FLAT=[0,0,0,0,0];
@@ -469,7 +475,7 @@ function axMk(){if(!ax){const C=window.AudioContext||window.webkitAudioContext,c
  return ax}
 function axOn(){axMk();return ax.c.state==="running"?Promise.resolve():ax.c.resume()}
 let eqTry=null;                                // EQ sin guardar mientras el menú está abierto
-function axSet(now){if(!ax)return;const s=D.songs[cur],b=s&&s.bt||{},q=eqTry||b.eq||FLAT,v=b.vol??1,t=ax.c.currentTime,to=(p,x)=>now?p.setValueAtTime(x,t):p.setTargetAtTime(x,t,.02);
+function axSet(now){af.volume=Math.min(1,(D.songs[cur]&&D.songs[cur].bt&&D.songs[cur].bt.vol)??1)**2;if(!ax)return;const s=D.songs[cur],b=s&&s.bt||{},q=eqTry||b.eq||FLAT,v=b.vol??1,t=ax.c.currentTime,to=(p,x)=>now?p.setValueAtTime(x,t):p.setTargetAtTime(x,t,.02);
  ax.f.forEach((n,i)=>to(n.gain,q[i]));to(ax.g.gain,v*v);if(P===st&&b.stems)st.g.forEach((g,i)=>{const x=b.stems[i];if(x)to(g.gain,x.off?0:(x.v??1)**2)});const lim=q.some(x=>x>0);if(lim!==ax.lim){ax.f[4].disconnect();ax.f[4].connect(lim?ax.l:ax.g);ax.lim=lim}}
 const eqOn=()=>{const s=D.songs[cur];$("tEq").classList.toggle("pri",!!(s&&s.bt&&s.bt.eq&&s.bt.eq.some(x=>x)))};
 /* ---- Pistas separadas: varias grabaciones de la misma canción sonando a la vez ----
@@ -523,23 +529,23 @@ let auId=null,auUrl=null,seeking=false;
 const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 function auDraw(){const d=isFinite(P.duration)?P.duration:0,z=P.paused;$("ePlay").textContent=$("rPlay").textContent=z?"Reproducir":"Pausar";$("tPlay").textContent=z?"▶\ufe0e":"❚❚";$("tPlay").setAttribute("aria-label",z?"Reproducir pista":"Pausar pista");
  $("tPos").max=d||1;if(!seeking)$("tPos").value=P.currentTime;$("tTime").textContent=mmss(seeking?$("tPos").value:P.currentTime)+" / "+mmss(d)}
-function auClear(){st.unload();au.pause();au.removeAttribute("src");au.load();if(auUrl&&auUrl!==1)URL.revokeObjectURL(auUrl);auUrl=null;auId=null;P=au}
+function auClear(){st.unload();au.pause();au.removeAttribute("src");au.load();if(P===af){af.pause();af.removeAttribute("src");af.load()}if(auUrl&&auUrl!==1)URL.revokeObjectURL(auUrl);auUrl=null;auId=null;P=au}
 async function track(force){const s=D.songs[cur],bt=s&&s.bt,box=$("trk");if(!force&&auId===cur&&bt)return;
  if($("dEq").open)eqEnd();if($("dTr").open&&!force)$("dTr").close();auClear();box.className=bt?"on":"";autoAt();$("bAud").hidden=!s||!!bt;if(!bt)return;const id=auId=cur;$("tPlay").disabled=true;auDraw();trOn();
  const miss=t=>{auId=null;box.className="on miss";autoAt();$("tMiss").textContent=t;$("tLoad").hidden=!!bt.stems};$("tVol").value=bt.vol??1;
  if(bt.stems){const v=await Promise.all(bt.stems.map(x=>DB.aGet(x.f))).catch(()=>[]);if(auId!==id)return;if(!v.length||v.some(x=>!x))return miss("Las pistas de esta canción no están en este aparato.");P=st;st.load(v);auUrl=1}
- else{const v=await DB.aGet(id).catch(()=>null);if(auId!==id)return;if(!v)return miss("El audio «"+bt.name+"» no está en este aparato.");auUrl=URL.createObjectURL(new Blob([v.buf],{type:v.type}));au.src=auUrl}
+ else{const v=await DB.aGet(id).catch(()=>null);if(auId!==id)return;if(!v){const u=afUrl(id);if(!u||!await afOk(u))return auId===id&&miss("El audio «"+bt.name+"» no está en este aparato."+(u?" Tampoco en Música > AUDIOS SETLIST NORD.":""));if(auId!==id)return;P=af;af.src=u;auUrl=1}else auUrl=URL.createObjectURL(new Blob([v.buf],{type:v.type})),au.src=auUrl}
  axSet(true);eqOn();$("tPlay").disabled=false;auDraw()}
 const play=()=>{if(!auUrl)return;if(P.paused){const w=axOn();Promise.all([P.play(),w]).catch(e=>{if(e.name!=="AbortError")toast("No se pudo reproducir la pista")})}else P.pause()};
 const auTop=()=>{P.pause();if(auUrl)P.currentTime=0;auDraw()};
-["play","pause","timeupdate","loadedmetadata","durationchange","seeked"].forEach(e=>au.addEventListener(e,auDraw));au.addEventListener("ended",auTop);
+["play","pause","timeupdate","loadedmetadata","durationchange","seeked"].forEach(e=>[au,af].forEach(a=>a.addEventListener(e,auDraw)));au.addEventListener("ended",auTop);af.addEventListener("ended",auTop);
 $("tPlay").onclick=play;$("tStop").onclick=auTop;$("tPos").oninput=()=>{seeking=true;auDraw()};$("tPos").onchange=()=>{seeking=false;if(auUrl)P.currentTime=+$("tPos").value;auDraw()};
 $("tVol").oninput=()=>{const s=D.songs[cur];if(!s||!s.bt)return;s.bt.vol=+$("tVol").value;axSet();save()};
 /* menú de ecualización: se oye al mover; solo queda en la canción al pulsar Guardar */
 function eqEnd(){eqTry=null;$("dEq").close();axSet();eqOn()}
 function eqDraw(){$("eqb").replaceChildren(...BANDS.map((b,i)=>{const l=E("label"),n=E("span",0,b[0]),r=E("input","fd"),o=E("output"),t=()=>{const v=eqTry[i];o.textContent=(v>0?"+":v<0?"−":"")+Math.abs(v)+" dB"};n.append(E("small",0,b[1]));r.type="range";r.min=-12;r.max=12;r.step=1;r.value=eqTry[i];r.oninput=()=>{eqTry[i]=+r.value;t();axSet()};t();l.append(n,r,o);return l}));
  const L=D.cfg.eqs||[];$("eList").replaceChildren(...(L.length?L.map(q=>{const d=E("div","link"),u=E("button",0,q.n),x=E("button","quiet","✕");x.setAttribute("aria-label","Borrar "+q.n);u.onclick=()=>{eqTry=[...q.g];eqDraw();axSet()};x.onclick=()=>{D.cfg.eqs=D.cfg.eqs.filter(y=>y!==q);save();eqDraw();toast("Ecualización borrada","Deshacer",()=>{D.cfg.eqs.push(q);save();if(eqTry)eqDraw()})};d.append(u,x);return d}):[E("p",0,"Todavía no hay ninguna.")]))}
-$("tEq").onclick=()=>{const b=D.songs[cur].bt;eqTry=[...(b.eq||FLAT)];$("eName").value="";eqDraw();$("dEq").showModal()};$("ePlay").onclick=play;$("eFlat").onclick=()=>{eqTry=[...FLAT];eqDraw();axSet()};
+$("tEq").onclick=()=>{if(P===af)return toast("Para ecualizar esta canción, carga antes la carpeta de audios en Ajustes.");const b=D.songs[cur].bt;eqTry=[...(b.eq||FLAT)];$("eName").value="";eqDraw();$("dEq").showModal()};$("ePlay").onclick=play;$("eFlat").onclick=()=>{eqTry=[...FLAT];eqDraw();axSet()};
 $("eCan").onclick=eqEnd;$("dEq").addEventListener("cancel",e=>{e.preventDefault();eqEnd()});$("eSave").onclick=()=>{D.songs[cur].bt.eq=[...eqTry];save();eqEnd();toast("Ecualización guardada en "+D.songs[cur].t)};
 $("eAdd").onclick=()=>{const n=$("eName").value.trim();if(!n)return $("eName").focus();D.cfg.eqs=[...(D.cfg.eqs||[]).filter(q=>q.n!==n),{n,g:[...eqTry]}];$("eName").value="";save();eqDraw()};
 /* elegir un audio: comprueba que este navegador sabe leerlo antes de aceptarlo */
@@ -684,7 +690,7 @@ const addL=k=>{if(!ed.links.includes(k))ed.links.push(k);drawLinks()};
 $("sAddL").onclick=()=>addL(Nord.key($("sKind").value,$("sB").value,$("sP").value));
 $("sCap").onclick=()=>nordNow?addL(nordNow):toast("Cambia de Song o de programa en el Nord y vuelve a pulsar");
 $("sSave").onclick=async()=>{const t=$("sT").value.trim();if(!t)return $("sT").focus();
- const nu=!!ed.audio,had=D.songs[ed.id]&&D.songs[ed.id].bt;if(nu){$("sSave").disabled=true;try{await DB.aPut(ed.id,ed.audio)}catch(e){return full()}finally{$("sSave").disabled=false}}else if(had&&!ed.bt)DB.aDel(ed.id).catch(()=>{});
+ const nu=!!ed.audio,had=D.songs[ed.id]&&D.songs[ed.id].bt;if(nu){$("sSave").disabled=true;try{await DB.aPut(ed.id,ed.audio)}catch(e){return full()}finally{$("sSave").disabled=false}}else if(had&&!ed.bt){DB.aDel(ed.id).catch(()=>{});if(AF[ed.id])D.cfg.nof=[...(D.cfg.nof||[]),ed.id]}
  if(ed.pbuf){try{await DB.pPut(ed.id,ed.pbuf)}catch(e){return fullP()}vwId=null}else if(!ed.pdf&&D.songs[ed.id]&&D.songs[ed.id].pdf)DB.pDel(ed.id).catch(()=>{});if(!ed.pdf)vwId=null;
  D.songs[ed.id]={id:ed.id,t,a:$("sA").value.trim(),k:$("sK").value.trim(),tr:Math.max(-11,Math.min(11,+$("sTr").value||0)),bpm:+$("sBpm").value||0,dur:+$("sDur").value||0,txt:$("sTxt").value,links:ed.links,...(ed.bt?{bt:ed.bt}:{}),...(ed.pdf?{pdf:ed.pdf}:{}),...(D.songs[ed.id]&&D.songs[ed.id].alt?{alt:D.songs[ed.id].alt}:{})};
  if(ed.nu){if(set().v)idx=-1;else{set().items.push({id:ed.id});idx=set().items.length-1}}
@@ -727,14 +733,16 @@ function imp(j){if(Array.isArray(j)){let n=0,u=0;const by={};Object.values(D.son
    const id=g.id||uid();D.songs[id]={id,t,a:g.artist||"",k:g.key||"",tr:0,bpm:+g.tempo||0,dur:+g.duration||0,txt:x,links:[]};n++});toast(n+" canciones nuevas, "+u+" actualizadas")}
  else if(j&&j.songs&&j.sets&&j.nord){const c={...blank().cfg,...D.cfg,...(j.cfg||{})},old=D.songs;D={...blank(),...j,cfg:c};for(const[id,s]of Object.entries(D.songs))D.songs[id]={id,t:"",a:"",k:"",tr:0,bpm:0,dur:0,txt:"",links:[],...(old[id]&&old[id].bt?{bt:old[id].bt}:{}),...(old[id]&&old[id].pdf?{pdf:old[id].pdf}:{}),...s};noGuess();syReset();if(!D.sets.some(s=>s.id===c.set))c.set=D.sets[0].id;toast(Object.keys(D.songs).length+" canciones importadas")}
  else throw 0;cur=curKey=null;idx=-1;save();apply();drawList();drawSong();track();lib()}
-$("cImp").onclick=()=>$("file").click();let impB=false;$("file").onchange=async e=>{const F=[...e.target.files];e.target.value="";if(!F.length)return impSay("No ha llegado ningún archivo. Vuelve a elegirlos.");if(impB)return toast("Todavía se está guardando lo anterior.");impB=true;impSay("");try{const P=F.filter(f=>/\.pdf$/i.test(f.name)||f.type==="application/pdf"),U=F.filter(f=>!P.includes(f)&&isAud(f));
+$("cImp").onclick=()=>$("file").click();$("cDir").hidden=IOS;$("cDir").onclick=()=>$("fdir").click();let impB=false;$("fdir").onchange=async e=>{const F=[...e.target.files].filter(f=>f.name[0]!=="."&&isAud(f)).sort((a,b)=>/^RELIO/i.test(b.webkitRelativePath.split("/")[1])-/^RELIO/i.test(a.webkitRelativePath.split("/")[1]));e.target.value="";if(!F.length)return impSay("En esa carpeta no hay audios.");if(impB)return toast("Todavía se está guardando lo anterior.");impB=true;try{await impAud(F)}finally{impB=false}};$("file").onchange=async e=>{const F=[...e.target.files];e.target.value="";if(!F.length)return impSay("No ha llegado ningún archivo. Vuelve a elegirlos.");if(impB)return toast("Todavía se está guardando lo anterior.");impB=true;impSay("");try{const P=F.filter(f=>/\.pdf$/i.test(f.name)||f.type==="application/pdf"),U=F.filter(f=>!P.includes(f)&&isAud(f));
   for(const f of F.filter(f=>!P.includes(f)&&!U.includes(f))){const j=JSON.parse(await f.text());if(j&&j.auto){const n=await impAuto(j),t="Terminado: Auto ya sigue el audio de "+n+" canciones.";toast(t);impSay(t);continue}if(j&&j.paquete){if(!Object.keys(D.songs).length){toast("Importa primero tu biblioteca y después este archivo.");continue}toast("Guardando PDF y nombres…");await impEnd(await impPack(j))}else imp(j)}if(P.length)await impEnd(await impPdf(P));if(U.length)await impAud(U)}catch(x){const t="Ese archivo no es una biblioteca de Setlist Nord ni de GigBag";toast(t);impSay(t+".")}finally{impB=false}};
 $("cExp").onclick=()=>saveFile(JSON.stringify(D),"Setlist Nord copia "+new Date().toISOString().slice(0,10)+".json");
 async function saveFile(t,n){const f=new File([t],n,{type:"application/json"});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPad|iPhone|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){await navigator.share({files:[f]});return}}catch(e){if(e.name==="AbortError")return}
  const a=E("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("cWipe").onclick=e=>sure(e.target,()=>{D=blank();syOff();DB.aWipe().catch(()=>{});cur=curKey=null;idx=-1;save();apply();drawList();drawSong();track();lib()});
-const lib=()=>{$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+D.sets.length+" setlists, "+Object.keys(D.nord.s).length+" Songs y "+Object.keys(D.nord.p).length+" programas del Nord.";DB.aIds().then(L=>{const n=L.filter(id=>D.songs[id]&&D.songs[id].bt).length;$("cAud").textContent=n===1?"1 canción con audio en este aparato.":n+" canciones con audio en este aparato."}).catch(()=>{})}
+const lib=()=>{$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+D.sets.length+" setlists, "+Object.keys(D.nord.s).length+" Songs y "+Object.keys(D.nord.p).length+" programas del Nord.";$("cDon").textContent=AFD?"Abierta desde el archivo del Mac.":location.protocol==="file:"?"Abierta desde un archivo.":"Abierta desde la página de internet. Lo que guarda es solo suyo: no ve los audios de otra copia de la app.";
+ DB.aIds().then(async L=>{const n=L.filter(id=>D.songs[id]&&D.songs[id].bt).length,q=Object.keys(AF).filter(id=>afUrl(id)&&!L.includes(id)&&D.songs[id]&&D.songs[id].bt),say=k=>$("cAud").textContent=n+k===1?"1 canción con audio en este aparato.":n+k+" canciones con audio en este aparato."+(k?" "+k+" suenan desde Música > AUDIOS SETLIST NORD.":"");
+  if(!q.length)return say(0);let k=0;for(let i=0;i<q.length;i+=8){$("cAud").textContent="Comprobando audios: "+i+" de "+q.length+"…";k+=(await Promise.all(q.slice(i,i+8).map(id=>afOk(afUrl(id))))).filter(Boolean).length}say(k);if(k<q.length)$("cAud").textContent+=" Faltan "+(q.length-k)+" en esa carpeta."}).catch(()=>{})}
 /* ---------- Ajustes ---------- */
 fill($("cCh"),Array.from({length:16},(_,i)=>[i+1,i+1]));
 function liveBar(){if(D.cfg.read)$("nav").append($("bRead"));else $("bSong").before($("bRead"));autoAt()}
@@ -761,7 +769,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v17 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v18 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
@@ -916,13 +924,13 @@ document.addEventListener("visibilitychange",()=>{if(sy.c&&!sy.stop&&(!document.
 $("yR").value=SYR;
 (async()=>{try{await DB.open();const s=await DB.get();if(s)D={...blank(),...JSON.parse(s)}}catch(e){toast("Este navegador no guarda los datos entre usos")}
  const seed=JSON.parse($("seed").textContent);if(seed&&!Object.keys(D.songs).length)imp(seed);
- const at=await DB.rGet("auto").catch(()=>null);AT=at&&at.m||{};if(seed&&seed.auto&&!(at&&at.v>=seed.autoV))await impAuto(seed).catch(()=>{});
+ AF=seed&&seed.auds||{};const at=await DB.rGet("auto").catch(()=>null);AT=at&&at.m||{};if(seed&&seed.auto&&!(at&&at.v>=seed.autoV))await impAuto(seed).catch(()=>{});
  if(seed&&seed.mig6)mig6(seed.mig6,seed);
  if(seed&&!Object.keys(D.nord.s).length){D.nord.s=seed.nord.s;save()}
  if(seed&&seed.nord.c&&!D.nord.c){D.nord.c=seed.nord.c;save()}   // bibliotecas guardadas antes de la v5
  if(seed&&seed.nombres&&D.cfg.nm!==9){names(seed.nombres);D.cfg.nm=9;save()}
  if(noGuess())save();
- apply();drawList();drawSong();track();state();midi();if(DB.o){syStart();audFix().catch(()=>{})}if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+ apply();drawList();drawSong();track();state();midi();if(DB.o){syStart();audFix().catch(()=>{}).then(afFix)}else afFix();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
 </script>
 </body>
 </html>
