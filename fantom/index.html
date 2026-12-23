@@ -235,8 +235,8 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 9)</h2><button data-x>Cerrar</button></div><div class="db">
- <h3>Conexión con el Fantom</h3><p id="cState"></p>
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 10)</h2><button data-x>Cerrar</button></div><div class="db">
+ <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
  <div class="rowb"><button id="cRe">Buscar de nuevo</button><button id="cBank" class="pri">Comprobar conexión</button><button id="cPads">Probar los pads</button></div><p id="cTeachT"></p><div id="cBankB" class="rowb"></div>
@@ -651,20 +651,34 @@ async function midi(){if(!navigator.requestMIDIAccess){state();return}const use=
 const isBle=n=>/bt-?01|bluetooth|\bble\b|widi/i.test(n||"");
 function pick(map,want){const a=[...map.values()].filter(p=>p.state!=="disconnected");const f=a.filter(p=>/fantom/i.test(p.name||""));   // el Fantom enseña también un puerto para controlar programas de grabación: ese no
  return a.find(p=>p.name===want)||f.find(p=>!/daw|ctrl|control/i.test(p.name))||f[0]||a.find(p=>isBle(p.name))||(a.length===1&&!/nord/i.test(a[0].name||"")?a[0]:null)}
-let hot=0,mp=null;
-const live=m=>[...m.values()].filter(p=>p.state!=="disconnected"),virt=n=>/daw|ctrl|control|midiweb|network|session|red |nord/i.test(n||"");
-/* la elegida en Ajustes, si está; si no, la que se llama como la entrada; si no, la mejor por nombre; si no, la única que no es virtual */
-function outFor(a){const L=live(acc.outputs),v=L.filter(p=>!virt(p.name));return L.find(p=>p.name===D.cfg.out)||a&&L.find(p=>p.name===a.name)||pick(acc.outputs,D.cfg.in)||(v.length===1?v[0]:null)}
-/* por Bluetooth puede quedar en la lista el mismo adaptador repetido de una conexión anterior: se envía a todos los que se llaman igual */
-function setOut(b){if(!b){mo=mp=null;return}const P=isBle(b.name)||window.midiweb?live(acc.outputs).filter(p=>p.name===b.name):[b];P.forEach(p=>{try{const o=p.open&&p.open();o&&o.catch&&o.catch(()=>{})}catch(e){}});
- mp=b;mo={name:b.name,send(d){let ok=0,er;for(const p of P)try{p.send(d);ok=1}catch(e){er=e}if(!ok)throw er}}}
-function hear(x,e){const d=e.data,sc=(d[0]&0xF0)===0xB0&&d[1]===0&&d[2]===85;
- /* si el Fantom habla por otra entrada, se pasa a esa y a su salida */
- if(x!==mi){if(!sc||Date.now()-hot<2000)return;mi=x;setOut(outFor(x));state()}
- if(sc)hot=Date.now();if(d[0]===0xF0){log("Fantom → iPad",d);link.sysex(d)}if(d[0]>=0xF0)return;log("Fantom → iPad",d);const l=$("led");l.classList.add("hit");setTimeout(()=>l.classList.remove("hit"),120);link.receive(d)}
-function ports(){const I=live(acc.inputs),keep=mi&&hot&&!D.cfg.in&&I.find(p=>p===mi),a=keep||pick(acc.inputs,D.cfg.in||D.cfg.out),was=mo&&mo.name;for(const p of I)if(p===a||!/daw|ctrl|control/i.test(p.name||""))p.onmidimessage=e=>hear(p,e);mi=a;setOut(outFor(a));
+/* ---------- Puertos ----------
+   Se escucha por todas las entradas. La salida, por este orden: la elegida en Ajustes; la que ya contestó en Comprobar conexión (D.cfg.pr);
+   en iPad, además de esa, todas las que no son virtuales (el Fantom y los adaptadores enseñan varias y no siempre se distinguen por el nombre); en el Mac, la que se llama como la entrada. */
+let hot=0,mps=[],heardN={},lastRx="",idr=null,shT=0;
+const live=m=>[...m.values()].filter(p=>p.state!=="disconnected"),virt=n=>/midiweb|network|session|nord/i.test(n||""),mob=()=>IOS||!!window.midiweb;
+/* dos puertos pueden llamarse igual: nombre y turno */
+const pkey=(m,p)=>{const L=live(m),i=L.indexOf(p);return i<0?"":p.name+"#"+L.slice(0,i).filter(x=>x.name===p.name).length},byKey=(m,k)=>k&&live(m).find(p=>pkey(m,p)===k)||null;
+function outsFor(a){const L=live(acc.outputs),v=L.filter(p=>!virt(p.name)),c=L.filter(p=>D.cfg.out&&p.name===D.cfg.out),pr=!D.cfg.out&&D.cfg.pr&&byKey(acc.outputs,D.cfg.pr.o);
+ if(c.length)return mob()||isBle(c[0].name)?c:[c[0]];if(pr)return mob()?[pr,...v.filter(p=>p!==pr)]:[pr];
+ const b=a&&L.find(p=>p.name===a.name)||pick(acc.outputs,D.cfg.in)||(v.length===1?v[0]:null);if(mob()&&v.length)return b&&v.includes(b)?[b,...v.filter(p=>p!==b)]:v;
+ return b?isBle(b.name)?L.filter(p=>p.name===b.name):[b]:[]}
+/* siempre como Uint8Array: hay navegadores que no aceptan una lista normal y no avisan */
+const sendTo=(p,d)=>p.send(Uint8Array.from(d));
+function setOut(P){mps=P;if(!P.length){mo=null;return}P.forEach(p=>{try{const o=p.open&&p.open();o&&o.catch&&o.catch(()=>{})}catch(e){}});
+ mo={name:P[0].name,send(d){let ok=0,er;for(const p of P)try{sendTo(p,d);ok=1}catch(e){er=e}if(!ok)throw er}}}
+function hear(x,e){const d=e.data,k=pkey(acc.inputs,x),sc=(d[0]&0xF0)===0xB0&&d[1]===0&&d[2]===85;heardN[k]=(heardN[k]||0)+1;if(d[0]<0xF8)lastRx=x.name+": "+HX(d.length>12?[...d].slice(0,12):d);
+ if($("dCfg").open&&!shT)shT=setTimeout(()=>{shT=0;showPorts()},300);
+ if(d[0]===0xF0){log("Fantom → iPad",d);if(idr&&d[1]===0x7E&&d[3]===6&&d[4]===2&&d[5]===0x41)idr(x);link.sysex(d)}
+ /* si el Fantom habla por otra entrada, se pasa a esa */
+ if(x!==mi){if(!sc||Date.now()-hot<2000)return;mi=x;setOut(outsFor(x));state()}
+ if(sc)hot=Date.now();if(d[0]>=0xF0)return;log("Fantom → iPad",d);const l=$("led");l.classList.add("hit");setTimeout(()=>l.classList.remove("hit"),120);link.receive(d)}
+function ports(){const I=live(acc.inputs),was=mo&&mo.name,a=!D.cfg.in&&(hot&&I.find(p=>p===mi)||D.cfg.pr&&byKey(acc.inputs,D.cfg.pr.i))||pick(acc.inputs,D.cfg.in||D.cfg.out);
+ for(const p of I)p.onmidimessage=e=>hear(p,e);mi=a||mob()&&I.find(p=>!virt(p.name))||null;setOut(outsFor(mi));
  if(mo&&isBle(mo.name)&&was!==mo.name){toast("Fantom conectado por Bluetooth");$("cBleB").hidden=true}state()}
-function state(){const ok=mi&&mo;$("led").className=ok?"ok":"";$("led").lastElementChild.textContent=ok?"Fantom conectado":"Sin Fantom";
+/* lo que ve la app, con los nombres exactos */
+function showPorts(){if(!acc)return $("cPorts").textContent="";const n=p=>heardN[pkey(acc.inputs,p)]||0;
+ $("cPorts").textContent="Entradas: "+(live(acc.inputs).map(p=>p.name+" ("+(n(p)?"oye":"nada")+")").join(", ")||"ninguna")+"\nSalidas: "+(live(acc.outputs).map(p=>p.name+(mps.includes(p)?" (en uso)":"")).join(", ")||"ninguna")+"\nLo último recibido: "+(lastRx||"nada")}
+function state(){showPorts();const ok=mi&&mo;$("led").className=ok?"ok":"";$("led").lastElementChild.textContent=ok?/fantom/i.test(mo.name)||isBle(mo.name)?"Fantom conectado":mo.name:"Sin Fantom";
  $("cState").textContent=ok?"Conectado a "+mo.name+(isBle(mo.name)?" por Bluetooth.":".")+(mi.name!==mo.name?" Escucha por "+mi.name+".":""):!navigator.requestMIDIAccess?"Este navegador no deja usar MIDI. En iPad y iPhone abre la app con MIDIWeb Browser; en Mac, con Chrome.":!acc?"Falta el permiso de MIDI. Pulsa Buscar de nuevo y acepta.":mi?"Oigo por "+mi.name+", pero no hay salida para enviar. Elige una en Salida MIDI.":"No veo el Fantom. Comprueba que esté encendido y revisa el cable, o pulsa Conectar por Bluetooth.";
  const f=(s,m,p)=>{s.replaceChildren(E("option",0,"Automático"));s.firstChild.value="";if(m)for(const x of m.values()){if(x.state==="disconnected")continue;const o=E("option",0,x.name+(isBle(x.name)&&!/bluetooth/i.test(x.name)?" (Bluetooth)":""));o.value=x.name;s.append(o)}const bl=E("option",0,"Conectar por Bluetooth…");bl.value="+ble";s.append(bl);s.value=p||"";if(s.selectedIndex<0)s.value=""};f($("cIn"),acc&&acc.inputs,D.cfg.in);f($("cOut"),acc&&acc.outputs,D.cfg.out)}
 /* ---------- Desplazamiento y pulso ---------- */
@@ -778,14 +792,19 @@ function ble(){const w=window.midiweb,ios=/iPad|iPhone/.test(navigator.userAgent
  const b=$("cBleB");b.firstElementChild.textContent=ios?"No lo enlaces desde Ajustes > Bluetooth del iPad: ahí basta con tenerlo encendido. Si el adaptador está conectado al Mac, desconéctalo allí primero.":"Si el adaptador está conectado al iPad, desconéctalo allí primero.";b.lastElementChild.replaceChildren(...st.map(x=>E("li",0,x)));b.hidden=false;b.scrollIntoView({block:"nearest"})}
 $("cBle").onclick=ble;$("cCh").onchange=e=>{D.cfg.ch=+e.target.value;save();apply()};
 $("cRe").onclick=midi;
-/* Comprobar conexión: 1) la app pone una escena en el Fantom; 2) él cambia de escena en el Fantom y la app lo oye */
-function connTest(){const T=$("cTeachT"),B=$("cBankB"),say=(t,...b)=>{T.textContent=t;B.replaceChildren(...b.map(([l,f,c])=>{const e=E("button",c||"",l);e.onclick=f;return e}))};tst=null;
- if(!mi||!mo)return say("Primero conecta el Fantom.");
- const two=a=>{say("Paso 2: cambia ahora de escena en el propio Fantom.",["No pasa nada",()=>{tst=null;say((a?"La app cambia el Fantom, pero no le oye. ":"")+"En el Fantom, en los ajustes MIDI de SYSTEM, activa Transmit Program Change y Transmit Bank Select. Si sigue igual, pulsa Copiar monitor y pásame el texto.")}]);
-  tst=()=>{tst=null;say(a?"Listo. Funciona en los dos sentidos.":"El Fantom avisa a la app, pero la app no lo cambia. Revisa el paso 1.")}};
- const O=acc?[...new Set(live(acc.outputs).map(p=>p.name))]:[],next=O[(O.indexOf(mo.name)+1)%O.length];
- link.go("s:0:1");setTimeout(()=>link.go("s:0:0"),700);
- say("Paso 1: la app ha puesto la escena A001 por la salida "+mo.name+". ¿La ves en la pantalla del Fantom?",["Sí",()=>two(true),"pri"],["No",()=>say((isBle(mo.name)?"Por Bluetooth: mira que una clavija del adaptador esté en MIDI IN del Fantom y la otra en MIDI OUT, bien metidas. ":"")+(O.length>1?"O prueba por la salida "+next+". ":"")+"En el Fantom, en los ajustes MIDI de SYSTEM, mira que Scene Control Channel sea "+link.ch+" y que Receive Program Change y Receive Bank Select estén activados. Luego repite.",["Repetir",connTest,"pri"],...(O.length>1?[["Probar por "+next,()=>{D.cfg.out=next;save();ports();connTest()}]]:[]),["Seguir con el paso 2",()=>two(false)])])}
+/* Comprobar conexión: 1) pregunta "¿quién eres?" por cada salida y escucha en todas las entradas; si el Fantom contesta, se queda con esa pareja.
+   2) si no contesta, pone una escena por cada salida y él dice si la ve. 3) él cambia de escena en el Fantom y la app lo oye */
+let cnN=0;
+async function connTest(){const T=$("cTeachT"),B=$("cBankB"),me=++cnN,say=(t,...b)=>{T.textContent=t;B.replaceChildren(...b.map(([l,f,c])=>{const e=E("button",c||"",l);e.onclick=f;return e}))},wait=t=>new Promise(r=>setTimeout(r,t)),gone=()=>me!==cnN||!$("dCfg").open;tst=null;
+ if(!acc)return say("Primero conecta el Fantom.");const O=live(acc.outputs);if(!O.length||!live(acc.inputs).length)return say("Primero conecta el Fantom.");
+ const R=O.filter(p=>!virt(p.name)),L=(R.length?R:O).sort((a,b)=>mps.includes(b)-mps.includes(a)),again=["Repetir",connTest,"pri"],bt=L.some(p=>isBle(p.name)),keep=(o,x)=>{D.cfg.in=D.cfg.out="";D.cfg.pr={i:x?pkey(acc.inputs,x):"",o:pkey(acc.outputs,o)};hot=0;save();ports()};
+ const help=()=>(bt?"Bluetooth: una clavija del adaptador va en MIDI IN del Fantom y la otra en MIDI OUT, bien metidas. ":"Cable USB: en el Fantom, MENU, SYSTEM, GENERAL, pon USB Driver en GENERIC, pulsa WRITE, apágalo y enciéndelo. ")+"En SYSTEM, MIDI: Scene Control Channel en "+link.ch+", y Receive Program Change y Receive Bank Select activados. Si sigue igual, haz una foto de esta pantalla y pásamela.";
+ const two=a=>{say("Ahora cambia de escena en el propio Fantom.",["No pasa nada",()=>{tst=null;say((a?"La app cambia el Fantom, pero no le oye. ":"No pasa nada en ningún sentido. ")+(a?"En SYSTEM, MIDI, activa Transmit Program Change y Transmit Bank Select. ":"")+help(),again)}]);
+  tst=()=>{tst=null;say(a?"Listo. Funciona en los dos sentidos.":"El Fantom avisa a la app, pero la app no lo cambia. "+help(),again)}};
+ const put=(o,i,known)=>{const s=k=>Nord.encode(k,link.ch).forEach(d=>{try{sendTo(o,d)}catch(e){}});link.sent.set("s:0:0",Date.now()+700);link.sent.set("s:0:1",Date.now());s("s:0:1");setTimeout(()=>s("s:0:0"),700);nordNow="s:0:0";
+  say((known?"El Fantom contesta por "+o.name+". ":"Salida "+(i+1)+" de "+L.length+": "+o.name+". ")+"La app ha puesto la escena A001. ¿La ves en la pantalla del Fantom?",["Sí",()=>{if(!known)keep(o);two(true)},"pri"],["No",()=>known?say(help(),again):i+1<L.length?put(L[i+1],i+1):two(false)])};
+ for(const[i,o]of L.entries()){say("Buscando el Fantom por la salida "+(i+1)+" de "+L.length+": "+o.name+"…");let x=null;const w=new Promise(r=>{idr=p=>r(p);setTimeout(()=>r(null),900)});try{sendTo(o,[0xF0,0x7E,0x7F,6,1,0xF7])}catch(e){}x=await w;idr=null;if(gone())return;if(x){keep(o,x);return put(o,i,true)}}
+ put(L[0],0)}
 $("cBank").onclick=connTest;
 
 /* Probar los pads, diciendo en qué paso falla: 1) permiso de SysEx; 2) envío; 3) respuesta del Fantom; 4) dos pads y él dice si cambia el sonido */
@@ -804,7 +823,7 @@ async function padTest(){const T=$("cTeachT"),B=$("cBankB"),R=[],say=(t,...b)=>{
  setPad(0);say("Toca el teclado: debe sonar "+n(0)+".",["Ya lo he tocado",()=>{setPad(b);say("Toca otra vez: ahora debe sonar "+n(b)+". ¿Ha cambiado el sonido?",["Sí",()=>say("Listo. Los pads funcionan desde la pantalla."),"pri"],
   ["No",()=>{R.push("Paso 4, sonido: no cambia.");say((g?"":"En el Fantom: MENU, SYSTEM, MIDI. Mira que Receive Exclusive esté activado. ")+"Si sigue igual, haz una foto de esta pantalla y pásamela.",again)}])},"pri"])}
 $("cPads").onclick=padTest;
-$("cCopy").onclick=async()=>{const t="Setlist Fantom v9 · SysEx "+(sxA?acc&&acc.sysexEnabled===false?"pedido, marcado no":"sí":"no")+(sxErr?" ("+sxErr+")":"")+" · canal "+link.ch+" · mapa "+ESC.v+"\nEntradas: "+(acc?live(acc.inputs).map(p=>(p===mi?"*":"")+p.name).join(", "):"")+"\nSalidas: "+(acc?live(acc.outputs).map(p=>(p===mp?"*":"")+p.name).join(", "):"")+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Fantom v10 · SysEx "+(sxA?acc&&acc.sysexEnabled===false?"pedido, marcado no":"sí":"no")+(sxErr?" ("+sxErr+")":"")+" · canal "+link.ch+" · mapa "+ESC.v+"\nEntradas: "+(acc?live(acc.inputs).map(p=>(p===mi?"*":"")+p.name).join(", "):"")+"\nSalidas: "+(acc?live(acc.outputs).map(p=>(mps.includes(p)?"*":"")+p.name).join(", "):"")+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{tst=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
