@@ -235,7 +235,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 11)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 12)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -671,8 +671,9 @@ function outsFor(a){if(viaBt())return outsBt();const L=live(acc.outputs),v=L.fil
 /* siempre como Uint8Array: hay navegadores que no aceptan una lista normal y no avisan */
 const sendTo=(p,d)=>{if(!viaBt())return p.send(Uint8Array.from(d));if(d[0]!==0xF0)return p.send(d);
  const q=accX&&byKey(accX.outputs,pkey(acc.outputs,p));(q||p).send(Uint8Array.from(d))};
-/* permiso con SysEx aparte: solo se usa para enviar SysEx y oír sus respuestas */
-function wireX(){for(const x of live(accX.inputs))x.onmidimessage=e=>{const d=e.data;if(d[0]!==0xF0)return;log("Fantom → iPad",d);gotId(d,byKey(acc.inputs,pkey(accX.inputs,x))||x);link.sysex(d)}}
+/* permiso con SysEx aparte. Hay navegadores que dan los mismos puertos a los dos permisos, o que solo avisan al último:
+   por eso también se oye todo por aquí. Lo repetido no molesta: es la misma escena */
+function wireX(){for(const x of live(accX.inputs)){const p=byKey(acc.inputs,pkey(accX.inputs,x))||x;x.onmidimessage=e=>hear(p,e)}}
 const gotId=(d,x)=>{if(idr&&d[1]===0x7E&&d[3]===6&&d[4]===2&&d[5]===0x41)idr(x)};
 async function midiPad(){try{useAcc(await navigator.requestMIDIAccess({sysex:false}),false)}catch(e){acc=null;state()}}
 function setOut(P){mps=P;if(!P.length){mo=null;return}if(!viaBt())P.forEach(p=>{try{const o=p.open&&p.open();o&&o.catch&&o.catch(()=>{})}catch(e){}});
@@ -687,8 +688,8 @@ function ports(){const B=viaBt();
  if(!B&&accX){accX=null;sxA=false}
  if(!B&&mob()&&!sxA&&!sxTry&&live(acc.outputs).length){sxTry=1;sxAsk()}
  if(B&&sxA&&!accX&&!plTry){plTry=1;midiPad().finally(()=>plTry=0);return}
- if(accX)wireX();const I=live(acc.inputs),was=mo&&mo.name,a=!D.cfg.in&&(hot&&I.find(p=>p===mi)||D.cfg.pr&&byKey(acc.inputs,D.cfg.pr.i))||pick(acc.inputs,D.cfg.in||D.cfg.out);
- for(const p of I)p.onmidimessage=e=>hear(p,e);mi=a||mob()&&I.find(p=>!virt(p.name))||null;setOut(outsFor(mi));
+const I=live(acc.inputs),was=mo&&mo.name,a=!D.cfg.in&&(hot&&I.find(p=>p===mi)||D.cfg.pr&&byKey(acc.inputs,D.cfg.pr.i))||pick(acc.inputs,D.cfg.in||D.cfg.out);
+ for(const p of I)p.onmidimessage=e=>hear(p,e);if(accX)wireX();mi=a||mob()&&I.find(p=>!virt(p.name))||null;setOut(outsFor(mi));
  if(mo&&isBle(mo.name)&&was!==mo.name){toast("Fantom conectado por Bluetooth");$("cBleB").hidden=true}state()}
 /* lo que ve la app, con los nombres exactos */
 function showPorts(){if(!acc)return $("cPorts").textContent="";const n=p=>heardN[pkey(acc.inputs,p)]||0;
@@ -843,7 +844,7 @@ async function padTest(){const T=$("cTeachT"),B=$("cBankB"),R=[],say=(t,...b)=>{
  setPad(0);say("Toca el teclado: debe sonar "+n(0)+".",["Ya lo he tocado",()=>{setPad(b);say("Toca otra vez: ahora debe sonar "+n(b)+". ¿Ha cambiado el sonido?",["Sí",()=>say("Listo. Los pads funcionan desde la pantalla."),"pri"],
   ["No",()=>{R.push("Paso 4, sonido: no cambia.");say((g?"":"En el Fantom: MENU, SYSTEM, MIDI. Mira que Receive Exclusive esté activado. ")+"Si sigue igual, haz una foto de esta pantalla y pásamela.",again)}])},"pri"])}
 $("cPads").onclick=padTest;
-$("cCopy").onclick=async()=>{const t="Setlist Fantom v11 · SysEx "+(sxA?acc&&acc.sysexEnabled===false?"pedido, marcado no":"sí":"no")+(sxErr?" ("+sxErr+")":"")+" · canal "+link.ch+" · mapa "+ESC.v+"\nEntradas: "+(acc?live(acc.inputs).map(p=>(p===mi?"*":"")+p.name).join(", "):"")+"\nSalidas: "+(acc?live(acc.outputs).map(p=>(mps.includes(p)?"*":"")+p.name).join(", "):"")+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Fantom v12 · SysEx "+(sxA?acc&&acc.sysexEnabled===false?"pedido, marcado no":"sí":"no")+(sxErr?" ("+sxErr+")":"")+" · canal "+link.ch+" · mapa "+ESC.v+"\nEntradas: "+(acc?live(acc.inputs).map(p=>(p===mi?"*":"")+p.name).join(", "):"")+"\nSalidas: "+(acc?live(acc.outputs).map(p=>(mps.includes(p)?"*":"")+p.name).join(", "):"")+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{tst=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
