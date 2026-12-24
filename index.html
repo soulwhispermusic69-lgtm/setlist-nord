@@ -236,7 +236,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 20)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 21)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -776,7 +776,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v20 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v21 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
@@ -935,6 +935,34 @@ async function syStart(){const c=await DB.rGet("sync:key").catch(()=>null);if(!c
  sy.c=c;syAt(1500);setInterval(()=>{if(!document.hidden&&!sy.on&&!sy.stop&&!sy.fail)syRun()},60000);addEventListener("online",()=>{sy.fail=0;syAt(1000)})}
 document.addEventListener("visibilitychange",()=>{if(sy.c&&!sy.stop&&(!document.hidden||sy.t))syAt(document.hidden?0:800)});
 $("yR").value=SYR;
+/* ---------- Listas hechas en la app Setlist Fantom (v21) ----------
+   Las dos apps están en la misma dirección. Esta LEE la base de datos de aquella ("setlist-fantom") y nunca escribe en ella.
+   Solo se traen setlists. Letras, canciones y listas de banco no se tocan, y borrar una lista allí no la borra aquí.
+   F.nb = lo último que aquella recibió de aquí; "ft" = lo último que se trajo de allí ({b: lo que ella conocía, o: su lista}). */
+const ftNo=a=>a.filter(x=>!/^f\d+x\d+$/.test(x.id));let ftTxt=null;
+const ftGet=()=>new Promise(r=>{let q;try{q=indexedDB.open("setlist-fantom")}catch(e){return r(null)}q.onupgradeneeded=()=>q.transaction.abort();   // no existía: se deja sin crear
+ q.onerror=e=>{e.preventDefault();r(null)};q.onblocked=()=>r(null);q.onsuccess=()=>{const o=q.result,end=v=>{o.close();r(v)};if(!o.objectStoreNames.contains("k"))return end(null);const g=o.transaction("k").objectStore("k").get("state");g.onsuccess=()=>end(g.result);g.onerror=()=>end(null)}});
+/* mete en T, detrás del mismo vecino, lo que la otra app no puede enseñar */
+function ftWeave(T,S,same,hid){const o=[...T];let at=-1;for(const x of S){if(hid(x))o.splice(++at,0,x);else{const i=o.findIndex(y=>same(y,x));if(i>=0)at=i}}return o}
+function ftIn(F,ack){const nb=F.nb,M=F.cfg&&F.cfg.map;if(!nb||!nb.rw||!M)return 0;const idOf={};for(const[id,gs]of Object.entries(nb.k))for(const g of gs)idOf[g]=id;
+ const view=x=>{const g=x.k&&x.k.slice(2),v=g&&idOf[g]?{id:idOf[g],k:M[g]}:nb.k[x.id]?{id:x.id}:null;return v&&ftNo([v]).length?v:null};
+ const back=x=>{const g=x.k&&(nb.k[x.id]||[]).find(g=>M[g]===x.k);return g?{id:x.id,k:"s:"+g}:{id:x.id}};let n=0;
+ for(const t of F.sets||[]){if(/^n?b\d+$/.test(t.id))continue;const own={n:t.name,i:ftNo(t.items).filter(x=>nb.k[x.id]&&D.songs[x.id])},b0=nb.sets[t.id],b=b0?{n:b0.n,i:ftNo(b0.i)}:null,a=ack[t.id];
+  if(!own.i.length||b&&eq(b,own)||a&&eq(a.b,b)&&eq(a.o,own))continue;
+  const c=D.sets.find(x=>x.id===t.id),fresh=()=>own.i.map(back);
+  if(!c)D.sets.push({id:t.id,name:t.name,items:fresh()});
+  else{const vis=c.items.map(view).filter(Boolean);
+   if(!c.items.length||eq(vis,own.i)||b&&eq(vis,b.i)||a&&eq(vis,a.o.i)){const P=c.items.map(x=>[stab(view(x)),x]),T=own.i.map(x=>{const j=P.findIndex(p=>p[0]===stab(x));return j<0?back(x):P.splice(j,1)[0][1]});
+    c.items=ftWeave(T,c.items,(y,x)=>y===x,x=>!view(x));if(!b||t.name!==b.n)c.name=t.name}
+   else{const id="f"+sh(stab(own));if(!D.sets.some(x=>x.id===id))D.sets.push({id,name:t.name+" (Fantom)",items:fresh()})}}   // cambiada en las dos: se guardan las dos
+  ack[t.id]={b,o:own};n++}
+ return n}
+async function ftPull(){if(!DB.o||!Object.keys(D.songs).length)return 0;const t=await ftGet();if(!t||t===ftTxt)return 0;if(syBusy()){clearTimeout(ftPull.t);ftPull.t=setTimeout(()=>ftPull().catch(()=>{}),15000);return 0}
+ const ack=await DB.rGet("ft").catch(()=>null)||{},old=await DB.rGet("ft:antes").catch(()=>1);if(syBusy())return 0;const q=JSON.stringify(D);let n;
+ try{n=ftIn(JSON.parse(t),ack);if(!n){ftTxt=t;return 0}clearTimeout(sv);await DB.w(o=>{if(!old)o.put(q,"ft:antes");o.put(JSON.stringify(D),"state");o.put(ack,"ft")});ftTxt=t}
+ catch(e){console.error(e);const w=JSON.parse(q);D.sets=w.sets;return 0}
+ vsC=vsS=null;const it=set().items;idx=cur?it.findIndex(z=>z.id===cur&&(!z.k||z.k===curKey)):-1;const top=$("items").scrollTop;drawList();$("items").scrollTop=top;syDirty();toast(n===1?"Una lista traída de Setlist Fantom":n+" listas traídas de Setlist Fantom");return n}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)ftPull().catch(()=>{})});
 (async()=>{try{await DB.open();const s=await DB.get();if(s)D={...blank(),...JSON.parse(s)}}catch(e){toast("Este navegador no guarda los datos entre usos")}
  const seed=JSON.parse($("seed").textContent);if(seed&&!Object.keys(D.songs).length)imp(seed);
  AF=seed&&seed.auds||{};const at=await DB.rGet("auto").catch(()=>null);AT=at&&at.m||{};if(seed&&seed.auto&&!(at&&at.v>=seed.autoV))await impAuto(seed).catch(()=>{});
@@ -944,7 +972,7 @@ $("yR").value=SYR;
  if(seed&&seed.nombres&&D.cfg.nm!==9){names(seed.nombres);D.cfg.nm=9;save()}
  if(seed&&!D.cfg.ef)addEF(seed);
  if(noGuess())save();
- apply();drawList();drawSong();track();state();midi();if(DB.o){syStart();audFix().catch(()=>{}).then(afFix)}else afFix();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+ apply();drawList();drawSong();track();state();midi();if(DB.o){await ftPull().catch(()=>{});syStart();audFix().catch(()=>{}).then(afFix)}else afFix();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
 </script>
 </body>
 </html>
