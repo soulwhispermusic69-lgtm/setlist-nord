@@ -238,7 +238,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 15)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 16)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -906,7 +906,7 @@ async function padTest(){const T=$("cTeachT"),B=$("cBankB"),R=[],say=(t,...b)=>{
  setPad(0);say("Toca el teclado: debe sonar "+n(0)+".",["Ya lo he tocado",()=>{setPad(b);say("Toca otra vez: ahora debe sonar "+n(b)+". ¿Ha cambiado el sonido?",["Sí",()=>say("Listo. Los pads funcionan desde la pantalla."),"pri"],
   ["No",()=>{R.push("Paso 4, sonido: no cambia.");say((g?"":"En el Fantom: MENU, SYSTEM, MIDI. Mira que Receive Exclusive esté activado. ")+"Si sigue igual, haz una foto de esta pantalla y pásamela.",again)}])},"pri"])}
 $("cPads").onclick=padTest;
-$("cCopy").onclick=async()=>{const t="Setlist Fantom v15 · SysEx "+(sxA?acc&&acc.sysexEnabled===false?"pedido, marcado no":"sí":"no")+(sxErr?" ("+sxErr+")":"")+" · canal "+link.ch+" · mapa "+ESC.v+"\nEntradas: "+(acc?live(acc.inputs).map(p=>(p===mi?"*":"")+p.name).join(", "):"")+"\nSalidas: "+(acc?live(acc.outputs).map(p=>(mps.includes(p)?"*":"")+p.name).join(", "):"")+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Fantom v16 · SysEx "+(sxA?acc&&acc.sysexEnabled===false?"pedido, marcado no":"sí":"no")+(sxErr?" ("+sxErr+")":"")+" · canal "+link.ch+" · mapa "+ESC.v+"\nEntradas: "+(acc?live(acc.inputs).map(p=>(p===mi?"*":"")+p.name).join(", "):"")+"\nSalidas: "+(acc?live(acc.outputs).map(p=>(mps.includes(p)?"*":"")+p.name).join(", "):"")+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{tst=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
@@ -1009,7 +1009,7 @@ async function nordPull(){const[t,ack]=await NB.two().catch(()=>null)||[];if(!t)
  const hora=()=>"Al día con Setlist Nord a las "+new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"})+".";const tk=t+stab(ack||0);if(tk===nbTxt){nbMsg=hora();return 0}
  if(D.nb&&nbTxt!==null&&syBusy())return 0;let r;try{const X=JSON.parse(t);if(!X.songs||!Object.keys(X.songs).length){nbMsg="Setlist Nord está vacía en este navegador.";return null}nvSet(X);
   const q=JSON.stringify(D);try{r=nordIn(X,ack||{});nvBt()}catch(e){D=JSON.parse(q);throw e}}catch(e){console.error(e);nbMsg="No he podido leer Setlist Nord. No he cambiado nada.";return null}
- nbTxt=tk;nbMsg=hora();save();return r.ch}
+ if(r.ch)rvSet(await NB.get("pistas").catch(()=>null));nbTxt=tk;nbMsg=hora();save();return r.ch}
 /* al volver a esta app: trae lo nuevo sin mover la canción que está puesta */
 async function nordNew(){const was=cur&&stab(sIn(D.songs[cur]||{})),n=await nordPull();if(!n)return n;const x=$("text"),y=x.scrollTop;if(cur&&!D.songs[cur]){cur=curKey=null}
  else if(cur&&!D.songs[cur].links.includes(curKey))curKey=D.songs[cur].links[0]||null;const it=set().items;idx=cur?it.findIndex(z=>z.id===cur&&(!z.k||z.k===curKey)):-1;const top=$("items").scrollTop;drawList();$("items").scrollTop=top;
