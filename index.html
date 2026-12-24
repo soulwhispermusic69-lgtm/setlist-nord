@@ -162,7 +162,7 @@ dialog::backdrop{background:#000a}
 @media (max-height:700px){.read #parts #bMinus,.read #parts #bPlus{display:none}}
 @media (max-height:840px){.read #parts{gap:6px}.read #tVolL{height:142px}.read #tVol{width:122px;top:61px}.read #parts #bPrev,.read #parts #bNext{min-height:66px}.read #parts #bScroll,.read #parts #tPlay{min-height:48px}.read #parts button{min-height:42px}}
 @media (max-height:560px){.read #app{--side:150px}.read #parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:space-between}.read #parts #bScroll,.read #tVolL{margin-top:0}.read #tVolL{grid-column:2;grid-row:1/span 3}.read #bRead,.read #vw{grid-column:1}.read #vw{grid-row:2/span 2}.read #parts #bScroll{grid-area:4/1/span 2/1;height:100%}.read #tPlay{grid-area:4/2}.read #tStop{grid-area:5/2}.read #bPrev{grid-area:6/1}.read #bNext{grid-area:6/2}}
-#trows{display:grid;gap:8px}#trows .tr{display:grid;grid-template-columns:minmax(0,150px) 124px minmax(0,1fr);gap:10px;align-items:center}#trows .off{opacity:.55}#trows .tr button.on{background:var(--ok);border-color:var(--ok);color:#10261a;font-weight:600}
+#vrows{display:grid;gap:8px}#vrows .vr{display:flex;gap:8px;align-items:center}#vrows .vr>button:first-child{flex:1;min-width:0;min-height:52px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px}#vrows small{font-weight:400;opacity:.75;flex:none}#trows{display:grid;gap:8px}#trows .tr{display:grid;grid-template-columns:minmax(0,150px) 124px minmax(0,1fr);gap:10px;align-items:center}#trows .off{opacity:.55}#trows .tr button.on{background:var(--ok);border-color:var(--ok);color:#10261a;font-weight:600}
 @media (max-width:600px){#trows .tr{grid-template-columns:minmax(0,1fr) 112px}#trows .tr .fd{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){#list{transition:none}}
 </style>
@@ -223,8 +223,10 @@ dialog::backdrop{background:#000a}
  <div class="g"><label class="f"><span>Nombre</span><input id="eName"></label><button id="eAdd">Guardar con este nombre</button></div></div></dialog>
 
 <dialog id="dTr"><div class="dh"><h2>Pistas</h2><button id="rPlay">Reproducir</button><button data-x>Cerrar</button></div><div class="db">
- <p id="rInfo"></p><div id="trows"></div>
- <div class="rowb"><button id="rAdd" class="pri">Cargar pistas</button><button id="rDel">Quitar las pistas</button></div></div></dialog>
+ <p id="vInfo" role="status"></p><div id="vrows"></div>
+ <div class="rowb"><button id="vAdd">Añadir otra versión</button><button id="vAll" hidden></button></div><input id="vfile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.aif,.aiff" multiple hidden>
+ <h3>Pistas separadas</h3><p id="rInfo"></p><div id="trows"></div>
+ <div class="rowb"><button id="rAdd">Cargar pistas</button><button id="rDel">Quitar las pistas</button></div></div></dialog>
 
 <dialog id="dSounds"><div class="dh"><h2>Sonidos</h2><input id="pQ" type="search" placeholder="Buscar sonido" aria-label="Buscar sonido" style="flex:1 1 120px"><button data-x>Cerrar</button></div>
  <div id="sbox"><nav id="scat" aria-label="Categorías"></nav><div id="sgrid"></div></div>
@@ -236,7 +238,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 21)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 22)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -529,15 +531,47 @@ class Stems{
 }
 const st=new Stems();let P=au;st.fn=()=>P===st&&auDraw();
 let auId=null,auUrl=null,seeking=false;
+/* ---- Versiones de una canción (v22): la completa, "Sin teclados" y las que haya ----
+   bt.vers = [{n,f,h}] guardadas en este aparato (audio en "audio:<id>/~..."). bt.sel = la elegida: "" completa, "*" pistas separadas, o el nombre.
+   Sin bt.sel vale lo de siempre: pistas separadas si las hay, y si no la completa. bt no sale del aparato.
+   Además: PV = las de Música > PISTAS DE ENSAYO SOUL WHISPER (Mac, según su lista.js) y RV = las del espacio privado (pistas.json), que se bajan al tocarlas.
+   El nombre del archivo manda: "B4 Imagine - SIN TECLADOS.mp3" es la versión "Sin teclados" de Imagine. */
+let PV={},RV={},rvOn=false;const VD=AFD.replace("AUDIOS SETLIST NORD/","PISTAS DE ENSAYO SOUL WHISPER/"),vUrl=p=>VD+p.split("/").map(encodeURIComponent).join("/");
+const btOn=b=>!b?null:b.sel===undefined?b.stems?"*":"":b.sel==="*"&&!b.stems?"":b.sel,vEq=(a,b)=>tKey(a)===tKey(b),mb=z=>Math.max(1,Math.round(z/1048576))+" MB";
+function verOf(name){const b=name.split("/").pop().replace(/\.[^.]+$/,"").replace(/_/g," ").normalize("NFC").replace(/\s*\(\d\)$/,""),m=/^(.+?)\s+[-–—]\s+([^-–—]+?)(?:\s\d)?$/.exec(b)||/^(.+?)\s*\(([^()]+)\)$/.exec(b);if(!m)return null;
+ const v=m[2].trim(),k=/^(sin|solo|con|only|no)\s|^(instrumental|karaoke|ensayo|claqueta|click)\b/i.test(v);if(!k&&(v!==v.toUpperCase()||!/\p{L}{3}/u.test(v))||songOfAud(b))return null;
+ const s=songOfAud(m[1]);return s?{s,n:v[0].toUpperCase()+v.slice(1).toLowerCase()}:null}
+const vMap=(L,o)=>{const M={};for(const x of L){const v=verOf(x.name);if(v)(M[v.s.id]=M[v.s.id]||[]).push({n:v.n,...o(x)})}return M};
+/* todas las versiones de una canción, una fila por nombre. go = se puede oír ya */
+function versOf(id){const b=D.songs[id]&&D.songs[id].bt||{},o=[],add=(n,x)=>{const y=o.find(y=>vEq(y.n,n));if(y)for(const k in x)y[k]=y[k]??x[k];else o.push({n,...x})};
+ (PV[id]||[]).forEach(x=>add(x.n,{p:x.p}));(b.vers||[]).forEach(x=>add(x.n,{f:x.f,h:x.h}));(RV[id]||[]).forEach(x=>add(x.n,{r:x}));
+ return o.map(x=>({...x,go:!!(x.p||x.f),nu:!!(x.r&&!x.p&&x.f&&x.h&&x.h!==x.r.h)}))}
+/* la lista del Mac es un archivo aparte: las pistas nuevas salen sin rehacer la app */
+function pvLoad(){return new Promise(r=>{if(!VD)return r();const s=E("script");window.PISTAS=L=>{PV=vMap((Array.isArray(L)?L:[]).filter(x=>typeof x==="string"&&!x.includes("..")).map(name=>({name})),x=>({p:x.name}))};s.onload=s.onerror=()=>{s.remove();r()};s.src=VD+"lista.js?"+Date.now();document.head.append(s)})}
+const rvSet=j=>{RV=vMap(Object.entries(j&&j.m||{}).map(([name,x])=>({name,...x})),x=>({r:x.f,z:x.s,h:x.h}))};
+async function rvLoad(){if(!sy.c)return;const j=await gh("GET","/contents/pistas.json",null,RAW);if(j.s!==200)return;const v=j.json();rvSet(v);await DB.rPut("pistas",v)}
+/* baja una del espacio privado y la deja guardada en este aparato */
+async function rvGet(id,x){const r=await gh("GET","/contents/"+x.r,null,RAW);if(r.s!==200)throw{net:1};if(await gsha(r.buf)!==x.h)throw{net:1};await vPut(id,x.n,{buf:r.buf,type:"audio/mpeg"},x.h)}
+/* guarda una versión; si ya había otra con ese nombre, la sustituye cuando la nueva está a salvo */
+async function vPut(id,n,v,h){const f=id+"/~"+uid();await DB.aPut(f,{...v,n,...(h?{h}:{})});const s=D.songs[id];if(!s){await DB.sDel([f]);return}
+ const b=s.bt=s.bt||{vol:1,...mxGet(id),name:""},old=(b.vers||[]).filter(x=>vEq(x.n,n));b.vers=[...(b.vers||[]).filter(x=>!old.includes(x)),{n,f,...(h?{h}:{})}];save();if(old.length)DB.sDel(old.map(x=>x.f)).catch(()=>{})}
+/* cambia de versión sin perder el punto ni parar */
+async function vPick(sel){const id=cur,s=D.songs[id];if(!s)return;const t=auUrl?P.currentTime:0,on=!!auUrl&&!P.paused;s.bt=s.bt||{vol:1,...mxGet(id),name:""};s.bt.sel=sel;save();await track(true);if(cur!==id||!auUrl)return drawTr();
+ if(t>0){const Q=P,go=()=>{if(P===Q&&cur===id&&auUrl)Q.currentTime=Math.min(t,Math.max(0,(Q.duration||t)-.2))};if(Q===st||Q.readyState>0)go();else await new Promise(r=>{Q.addEventListener("loadedmetadata",()=>{go();r()},{once:true});setTimeout(r,4000)})}
+ if(on&&cur===id&&P.paused)play();drawTr()}
 const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 function auDraw(){const d=isFinite(P.duration)?P.duration:0,z=P.paused;$("ePlay").textContent=$("rPlay").textContent=z?"Reproducir":"Pausar";$("tPlay").textContent=z?"▶\ufe0e":"❚❚";$("tPlay").setAttribute("aria-label",z?"Reproducir pista":"Pausar pista");
  $("tPos").max=d||1;if(!seeking)$("tPos").value=P.currentTime;$("tTime").textContent=mmss(seeking?$("tPos").value:P.currentTime)+" / "+mmss(d)}
 function auClear(){st.unload();au.pause();au.removeAttribute("src");au.load();if(P===af){af.pause();af.removeAttribute("src");af.load()}if(auUrl&&auUrl!==1)URL.revokeObjectURL(auUrl);auUrl=null;auId=null;P=au}
 async function track(force){const s=D.songs[cur],bt=s&&s.bt,box=$("trk");if(!force&&auId===cur&&bt)return;
  if($("dEq").open)eqEnd();if($("dTr").open&&!force)$("dTr").close();auClear();box.className=bt?"on":"";autoAt();$("bAud").hidden=!s||!!bt;if(!bt)return;const id=auId=cur;$("tPlay").disabled=true;auDraw();trOn();
- const miss=t=>{auId=null;box.className="on miss";autoAt();$("tMiss").textContent=t;$("tLoad").hidden=!!bt.stems};$("tVol").value=bt.vol??1;
- if(bt.stems){const v=await Promise.all(bt.stems.map(x=>DB.aGet(x.f))).catch(()=>[]);if(auId!==id)return;if(!v.length||v.some(x=>!x))return miss("Las pistas de esta canción no están en este aparato.");P=st;st.load(v);auUrl=1}
- else{const v=await DB.aGet(id).catch(()=>null);if(auId!==id)return;if(!v){const u=afUrl(id);if(!u||!await afOk(u))return auId===id&&miss("El audio «"+bt.name+"» no está en este aparato."+(u?" Tampoco en Música > AUDIOS SETLIST NORD.":""));if(auId!==id)return;P=af;af.src=u;auUrl=1}else auUrl=URL.createObjectURL(new Blob([v.buf],{type:v.type})),au.src=auUrl}
+ const miss=t=>{auId=null;box.className="on miss";autoAt();$("tMiss").textContent=t;$("tLoad").hidden=btOn(bt)==="*"};let sel=btOn(bt);$("tVol").value=bt.vol??1;
+ if(sel&&sel!=="*"){const x=versOf(id).find(x=>vEq(x.n,sel));let ok=false;
+  if(x&&x.p){const u=vUrl(x.p);if(await afOk(u)){if(auId!==id)return;P=af;af.src=u;auUrl=1;ok=true}}if(auId!==id)return;
+  if(!ok&&x&&x.f){const v=await DB.aGet(x.f).catch(()=>null);if(auId!==id)return;if(v){auUrl=URL.createObjectURL(new Blob([v.buf],{type:v.type}));au.src=auUrl;ok=true}}
+  if(!ok){toast("La pista «"+sel+"» no está en este aparato. Pongo la canción completa.");sel=""}}
+ if(sel&&sel!=="*");else if(sel==="*"){const v=await Promise.all(bt.stems.map(x=>DB.aGet(x.f))).catch(()=>[]);if(auId!==id)return;if(!v.length||v.some(x=>!x))return miss("Las pistas de esta canción no están en este aparato.");P=st;st.load(v);auUrl=1}
+ else{const v=await DB.aGet(id).catch(()=>null);if(auId!==id)return;if(!v){const u=afUrl(id);if(!u||!await afOk(u))return auId===id&&miss(!bt.name?"La canción completa no está en este aparato.":"El audio «"+bt.name+"» no está en este aparato."+(u?" Tampoco en Música > AUDIOS SETLIST NORD.":""));if(auId!==id)return;P=af;af.src=u;auUrl=1}else auUrl=URL.createObjectURL(new Blob([v.buf],{type:v.type})),au.src=auUrl}
  axSet(true);eqOn();$("tPlay").disabled=false;auDraw()}
 const play=()=>{if(!auUrl)return;if(P.paused){const w=axOn();Promise.all([P.play(),w]).catch(e=>{if(e.name!=="AbortError")toast("No se pudo reproducir la pista")})}else P.pause()};
 const auTop=()=>{P.pause();if(auUrl)P.currentTime=0;auDraw()};
@@ -553,7 +587,7 @@ $("eCan").onclick=eqEnd;$("dEq").addEventListener("cancel",e=>{e.preventDefault(
 $("eAdd").onclick=()=>{const n=$("eName").value.trim();if(!n)return $("eName").focus();D.cfg.eqs=[...(D.cfg.eqs||[]).filter(q=>q.n!==n),{n,g:[...eqTry]}];$("eName").value="";save();eqDraw()};
 /* elegir un audio: comprueba que este navegador sabe leerlo antes de aceptarlo */
 /* en iPad el filtro por tipo deja en gris algunos MP3 de Archivos: allí se enseña todo y se comprueba después */
-const IOS=/iPad|iPhone/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);if(IOS)["afile","sfile","pfile"].forEach(i=>$(i).removeAttribute("accept"));
+const IOS=/iPad|iPhone/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);if(IOS)["afile","sfile","pfile","vfile"].forEach(i=>$(i).removeAttribute("accept"));
 let aWant=null;const askAudio=f=>{aWant=f;$("afile").click()};
 $("afile").onchange=async e=>{const f=e.target.files[0],fn=aWant;aWant=null;if(!f||!fn){e.target.value="";return}
  try{const o=await audRead(f);e.target.value="";if(!o)return toast("No se puede leer ese audio. Prueba con un MP3, M4A o WAV.");await fn(...o)}catch(x){e.target.value="";toast("No se pudo cargar el audio")}};
@@ -575,40 +609,62 @@ function songOfAud(name){const n=name.replace(/\.[^.]+$/,"").replace(/\s*\(\d\)$
 function audOk(buf){const b=new Uint8Array(buf,0,Math.min(12,buf.byteLength)),t=String.fromCharCode(...b),x=buf.byteLength>1000;return x&&(t.startsWith("ID3")||b[0]===255&&(b[1]&224)===224||t.slice(4,8)==="ftyp"||t.startsWith("RIFF")||t.startsWith("FORM")||t.startsWith("fLaC"))}
 /* el aviso flotante queda detrás de Ajustes: el progreso y el resultado se escriben dentro */
 const impSay=t=>{const r=$("cRes");r.style.whiteSpace="pre-line";r.textContent=t};
-async function impAud(F){const no=[],bad=[],err=[];let n=0,keep=0,z=0,i=0,stop=false;impSay("Preparando "+F.length+" audios…");$("cRes").scrollIntoView({block:"nearest"});
- for(const f of F){impSay("Guardando audio "+(++i)+" de "+F.length+". No cierres la app.\n"+f.name);const s=songOfAud(f.name);if(!s){no.push(f.name);continue}
+/* false = esa misma versión ya estaba */
+async function vImp(id,n,f){const buf=await f.arrayBuffer().catch(()=>{throw 1});if(!audOk(buf))throw 1;const h=await gsha(buf),y=((D.songs[id].bt||{}).vers||[]).find(x=>vEq(x.n,n));if(y&&y.h===h&&await DB.aHas(y.f))return false;await vPut(id,n,{buf,type:f.type||audType(f.name)},h);return true}
+async function impAud(F){let nv=0;const no=[],bad=[],err=[];let n=0,keep=0,z=0,i=0,stop=false;impSay("Preparando "+F.length+" audios…");$("cRes").scrollIntoView({block:"nearest"});
+ for(const f of F){impSay("Guardando audio "+(++i)+" de "+F.length+". No cierres la app.\n"+f.name);const ve=verOf(f.name);if(ve){try{if(await vImp(ve.s.id,ve.n,f)){nv++;if(cur===ve.s.id)track(true)}else keep++}catch(e){(e===1?bad:err).push(f.name);stop=!!e&&e.name==="QuotaExceededError"}continue}
+  const s=songOfAud(f.name);if(!s){no.push(f.name);continue}
   if(stop){err.push(f.name);continue}
   if(s.bt&&(s.bt.stems||await DB.aHas(s.id).catch(()=>false))){keep++;continue}
   const type=f.type||audType(f.name);let buf;try{buf=await f.arrayBuffer()}catch(e){bad.push(f.name+" (no se pudo abrir; si está en iCloud, descárgalo antes en Archivos)");continue}
   if(!audOk(buf)){bad.push(f.name+" (no parece un audio)");continue}
   try{await DB.aPut(s.id,{buf,type,name:f.name});if(!await DB.aHas(s.id))throw 0}catch(e){err.push(f.name);stop=!!e&&e.name==="QuotaExceededError";continue}
   if(!D.songs[s.id]){await DB.aDel(s.id);continue}D.songs[s.id].bt={vol:1,...mxGet(s.id),...D.songs[s.id].bt,name:f.name};n++;z+=f.size;save();if(cur===s.id)track(true)}
- const m=[n?n+(n===1?" audio guardado (":" audios guardados (")+Math.max(1,Math.round(z/1048576))+" MB)":"Ningún audio nuevo",keep?keep+" ya estaban y no los he cambiado":"",no.length+bad.length+err.length?"Sin guardar: "+(no.length+bad.length+err.length)+" (lista en Ajustes)":""].filter(Boolean);toast(m.join(". "));
- impSay(["Terminado: "+m.slice(0,2).map((x,i)=>i?x:x.replace("Ningún","ningún")).filter(x=>!/^Sin guardar/.test(x)).join(". ")+".",no.length?"Audios sin canción con ese título: "+no.join(", ")+". Puedes ponerlos con el botón Audio de cada canción.":"",bad.length?"No se pueden leer: "+bad.join(", ")+".":"",err.length?"No se pudieron guardar"+(stop?" porque no queda espacio":"")+": "+err.join(", ")+".":""].filter(Boolean).join("\n"));lib()}
+ const m=[n?n+(n===1?" audio guardado (":" audios guardados (")+Math.max(1,Math.round(z/1048576))+" MB)":nv?"":"Ningún audio nuevo",nv?nv+(nv===1?" versión guardada (se elige en Pistas)":" versiones guardadas (se eligen en Pistas)"):"",keep?keep+" ya estaban y no los he cambiado":"",no.length+bad.length+err.length?"Sin guardar: "+(no.length+bad.length+err.length)+" (lista en Ajustes)":""].filter(Boolean);toast(m.join(". "));
+ impSay(["Terminado: "+m.map((x,i)=>i?x:x.replace("Ningún","ningún")).filter(x=>!/^Sin guardar/.test(x)).join(". ")+".",no.length?"Audios sin canción con ese título: "+no.join(", ")+". Puedes ponerlos con el botón Audio de cada canción.":"",bad.length?"No se pueden leer: "+bad.join(", ")+".":"",err.length?"No se pudieron guardar"+(stop?" porque no queda espacio":"")+": "+err.join(", ")+".":""].filter(Boolean).join("\n"));lib()}
 /* audios que quedaron guardados sin apuntar en su canción porque la app se cerró a mitad de la carga */
-async function audFix(){let n=0;for(const id of await DB.aIds()){const s=D.songs[id];if(!s||s.bt||!await DB.aHas(id))continue;const v=await DB.aGet(id);if(v&&v.buf){s.bt={vol:1,...mxGet(id),name:v.name||s.t};n++}}if(n){save();track(true)}}
+async function audFix(){let n=0;for(const id of await DB.aIds()){const s=D.songs[id];if(!s||s.bt||!await DB.aHas(id))continue;const v=await DB.aGet(id);if(v&&v.buf){s.bt={vol:1,...mxGet(id),name:v.name||s.t};n++}}
+ const K=await new Promise((r,j)=>{const q=DB.o.transaction("k").objectStore("k").getAllKeys(IDBKeyRange.bound("audio:","audio:\uffff"));q.onsuccess=()=>r(q.result.map(k=>k.slice(6)).filter(k=>k.includes("/~")));q.onerror=j});
+ for(const f of K){const id=f.split("/~")[0],s=D.songs[id];if(!s||s.bt&&(s.bt.vers||[]).some(x=>x.f===f))continue;const v=await DB.aGet(f);if(!v||!v.n)continue;if(s.bt&&(s.bt.vers||[]).some(x=>vEq(x.n,v.n))){await DB.sDel([f]);continue}s.bt=s.bt||{vol:1,...mxGet(id),name:""};s.bt.vers=[...(s.bt.vers||[]),{n:v.n,f,...(v.h?{h:v.h}:{})}];n++}
+ if(n){save();track(true)}}
 const full=()=>toast("No se pudo guardar el audio. Puede que no quede espacio.");
 $("tLoad").onclick=()=>{const id=cur;askAudio(async(m,v)=>{const s=D.songs[id];if(!s)return;try{await DB.aPut(id,v)}catch(e){return full()}s.bt={vol:1,...mxGet(id),...s.bt,name:m.name};save();if(cur===id)track(true)})};
-$("bAud").onclick=()=>{const b=$("trk"),on=b.className!=="on miss";b.className=on?"on miss":"";$("tMiss").textContent="Un audio entero, o pistas separadas:";$("tLoad").hidden=false};
+$("bAud").onclick=()=>{const b=$("trk"),on=b.className!=="on miss";b.className=on?"on miss":"";$("tMiss").textContent="Un audio entero, o una versión en Pistas:";$("tLoad").hidden=false};
 /* menú de pistas */
-const trOn=()=>{const b=D.songs[cur]&&D.songs[cur].bt;$("tTr").classList.toggle("pri",!!(b&&b.stems&&b.stems.some(x=>x.off)))};
+const trOn=()=>{const b=D.songs[cur]&&D.songs[cur].bt,o=btOn(b);$("tTr").classList.toggle("pri",!!(o&&(o!=="*"||b.stems.some(x=>x.off))))};
 const STEM=[[/no.?vocal|instrumental|accomp|karaoke|sin.?voz/i,"Instrumental"],[/back(ing)?.?voc|coros/i,"Coros"],[/vocal|voice|voz|voces|cantante/i,"Voz"],[/drum|bater/i,"Batería"],[/percu/i,"Percusión"],[/bass|bajo/i,"Bajo"],[/guit/i,"Guitarra"],[/piano/i,"Piano"],[/key|tecl|synth|sinte/i,"Teclados"],[/string|cuerda/i,"Cuerdas"],[/wind|brass|viento/i,"Vientos"],[/click|metro/i,"Claqueta"],[/other|resto|otros/i,"Resto"]];
 /* el nombre de la canción puede llevar "bass" o "piano": se quita la parte común a todos los archivos */
 function stemNames(fs){const n=fs.map(f=>f.name.replace(/\.[^.]+$/,""));let a=0,z=0;if(n.length>1){const m=Math.min(...n.map(x=>x.length));while(a<m&&n.every(x=>x[a]===n[0][a]))a++;while(z<m-a&&n.every(x=>x[x.length-1-z]===n[0][n[0].length-1-z]))z++;while(a>0&&/[\p{L}]/u.test(n[0][a-1]))a--;while(z>0&&/[\p{L}]/u.test(n[0][n[0].length-z]))z--}
  const used={};return n.map(x=>{const c=x.slice(a,z?-z:undefined)||x,h=STEM.find(y=>y[0].test(c))||n.length<2&&STEM.find(y=>y[0].test(x)),t=h?h[1]:c.replace(/^[\s_\-.()]+|[\s_\-.()]+$/g,"").slice(0,24)||"Pista";used[t]=(used[t]||0)+1;return used[t]>1?t+" "+used[t]:t})}
-function drawTr(){const s=D.songs[cur],T=s&&s.bt&&s.bt.stems;$("rDel").hidden=!T;$("rPlay").hidden=!auUrl;$("rAdd").textContent=T?"Cambiar las pistas":"Cargar pistas";
- $("rInfo").textContent=T?"Toca una pista para silenciarla. Se guarda con la canción.":"Exporta la canción por pistas desde Moises o Logic (voz, batería, bajo, guitarra, teclados) y elige aquí todos los archivos a la vez.";
+let vBusy="";
+function drawVr(){const s=D.songs[cur];if(!s)return;const b=s.bt,on=auUrl||!b?btOn(b)||"":btOn(b),L=versOf(cur),own=(L.find(x=>x.f&&!x.p&&vEq(x.n,on))||{}).n;
+ const row=(lab,sel,note,fn)=>{const d=E("div","vr"),x=E("button",sel?"pri":"");x.append(E("span",0,lab),E("small",0,note));x.setAttribute("aria-pressed",!!sel);x.disabled=!!vBusy;x.onclick=fn;d.append(x);return d};
+ $("vrows").replaceChildren(row("Canción completa",b&&on==="",on===""&&b?"Elegida":"",()=>vPick("")),...L.map(x=>{const sel=!!on&&on!=="*"&&vEq(x.n,on)&&x.go,d=row(x.n,sel,vBusy===x.n?"Bajando…":x.nu?"Hay una más nueva, "+mb(x.r.z):!x.go?"Tocar para bajar, "+mb(x.r.z):sel?"Elegida":"",()=>x.go&&!x.nu?vPick(x.n):vDown(x));return d}),
+  ...(b&&b.stems?[row("Pistas separadas",on==="*",on==="*"?"Elegida":"",()=>vPick("*"))]:[]));
+ if(own){const q=E("button","quiet","Quitar «"+own+"» de este aparato");q.onclick=()=>sure(q,async()=>{const id=cur,B=D.songs[id].bt,k=B.vers.filter(x=>vEq(x.n,own));B.vers=B.vers.filter(x=>!k.includes(x));if(!B.vers.length)delete B.vers;B.sel="";save();DB.sDel(k.map(x=>x.f)).catch(()=>{});await track(true);drawTr()});$("vrows").append(q)}
+ if(!vBusy)$("vInfo").textContent=L.length?"Toca la versión que quieres oír. Se recuerda en esta canción.":"Esta canción solo tiene la completa.";
+ const A=rvPend();$("vAll").hidden=!A.length||!!vBusy;$("vAll").textContent="Bajar las de todas las canciones ("+A.length+", "+mb(A.reduce((a,x)=>a+x[1].r.z,0))+")"}
+/* las del espacio privado que faltan en este aparato */
+const rvPend=()=>Object.keys(RV).filter(id=>D.songs[id]).flatMap(id=>versOf(id).filter(x=>x.r&&!x.p&&(!x.go||x.nu)).map(x=>[id,x]));
+const vErr=e=>e&&e.name==="QuotaExceededError"?"No queda espacio en este aparato.":e&&e.m||"No se pudo bajar. Comprueba que hay internet y vuelve a tocarla.";
+async function vDown(x){if(vBusy)return;const id=cur;vBusy=x.n;$("vInfo").textContent="Bajando «"+x.n+"»…";drawVr();try{await rvGet(id,{...x.r,n:x.n});vBusy="";if(cur===id)await vPick(x.n)}catch(e){vBusy="";drawVr();$("vInfo").textContent=x.nu?vErr(e)+" La que tenías sigue aquí.":vErr(e)}}
+$("vAll").onclick=async()=>{if(vBusy)return;const A=rvPend();let n=0;vBusy="*";drawVr();try{for(const[id,x]of A){$("vInfo").textContent="Bajando "+(n+1)+" de "+A.length+": "+D.songs[id].t+". No cierres la app.";await rvGet(id,{...x.r,n:x.n});n++;if(cur===id&&btOn(D.songs[id].bt)&&vEq(btOn(D.songs[id].bt),x.n)&&P.paused)await track(true)}vBusy="";drawVr();$("vInfo").textContent=n===1?"Pista guardada en este aparato.":n+" pistas guardadas en este aparato."}catch(e){vBusy="";drawVr();$("vInfo").textContent=vErr(e)+(n?" Guardadas "+n+" de "+A.length+".":"")}};
+$("vAdd").onclick=()=>{axMk();$("vfile").click()};
+$("vfile").onchange=async e=>{const F=[...e.target.files],id=cur;e.target.value="";if(!F.length||!D.songs[id]||vBusy)return;vBusy="*";let last="",bad=[];for(const f of F){const v=verOf(f.name),b=f.name.replace(/\.[^.]+$/,"").trim(),n=v&&v.s.id===id?v.n:(/\s[-–—]\s+([^-–—]+)$/.exec(b)||[0,b])[1].slice(0,40);$("vInfo").textContent="Guardando «"+n+"»…";try{await vImp(id,n,f);last=n}catch(x){bad.push(f.name)}}
+ vBusy="";if(last&&cur===id)await vPick(last);else drawTr();if(bad.length)$("vInfo").textContent="No se pudo guardar: "+bad.join(", ")+"."};
+function drawTr(){drawVr();const s=D.songs[cur],T=s&&s.bt&&s.bt.stems;$("rDel").hidden=!T;$("rPlay").hidden=!auUrl;$("rAdd").textContent=T?"Cambiar las pistas":"Cargar pistas";
+ $("rInfo").textContent=T?"Toca una pista para silenciarla. Se guarda con la canción.":"Para silenciar instrumentos sueltos: exporta la canción por pistas desde Moises o Logic y elige aquí todos los archivos a la vez.";
  $("trows").replaceChildren(...(T||[]).map(x=>{const d=E("div","tr"+(x.off?" off":"")),n=E("input"),b=E("button",x.off?"":"on",x.off?"Silenciada":"Suena"),v=E("input","fd v");n.value=x.n;n.setAttribute("aria-label","Nombre de la pista");n.onchange=()=>{x.n=n.value.trim()||x.n;n.value=x.n;save()};
   b.setAttribute("aria-pressed",!x.off);b.setAttribute("aria-label",x.n+": "+(x.off?"silenciada":"suena"));b.onclick=()=>{x.off=x.off?0:1;save();axSet();trOn();drawTr()};v.type="range";v.min=0;v.max=1;v.step=.01;v.value=x.v??1;v.setAttribute("aria-label","Volumen de "+x.n);v.oninput=()=>{x.v=+v.value;save();axSet()};d.append(n,b,v);return d}))}
-const openTr=()=>{if(!D.songs[cur])return;drawTr();$("dTr").showModal()};$("tTr").onclick=openTr;$("rPlay").onclick=play;
+const openTr=()=>{if(!D.songs[cur])return;drawTr();$("dTr").showModal();const id=cur,re=()=>{if(cur===id&&$("dTr").open&&!vBusy&&!trBusy)drawVr()};pvLoad().then(re);rvLoad().then(re).catch(()=>{})};$("tTr").onclick=openTr;$("rPlay").onclick=play;
 $("rAdd").onclick=()=>{axMk();$("sfile").click()};
 let trBusy=false;$("sfile").onchange=async e=>{const F=[...e.target.files].slice(0,10),id=cur;if(!F.length||trBusy)return;trBusy=true;$("rAdd").disabled=true;P.pause();const nm=stemNames(F),out=[];
  try{for(let i=0;i<F.length;i++){$("rInfo").textContent="Preparando "+nm[i]+" ("+(i+1)+" de "+F.length+")…";let m;try{m=await stemPrep(F[i])}catch(x){throw"No se puede leer «"+F[i].name+"». Prueba con MP3 o WAV."}
    const f=id+"/"+uid();try{await DB.aPut(f,m)}catch(x){throw"No se pudieron guardar las pistas. Puede que no quede espacio."}out.push({n:nm[i],f})}
-  const s=D.songs[id];if(!s)throw"";const old=s.bt&&s.bt.stems;s.bt={vol:1,name:"Pistas",...mxGet(id),...s.bt,stems:out};save();if(old)DB.sDel(old.map(x=>x.f)).catch(()=>{});if(cur===id)await track(true)}
+  const s=D.songs[id];if(!s)throw"";const old=s.bt&&s.bt.stems;s.bt={vol:1,name:"Pistas",...mxGet(id),...s.bt,stems:out};delete s.bt.sel;save();if(old)DB.sDel(old.map(x=>x.f)).catch(()=>{});if(cur===id)await track(true)}
  catch(x){DB.sDel(out.map(y=>y.f)).catch(()=>{});if(typeof x==="string"){$("rInfo").textContent=x;trBusy=false;$("rAdd").disabled=false;e.target.value="";return}}
  trBusy=false;$("rAdd").disabled=false;e.target.value="";drawTr()};
-$("rDel").onclick=e=>sure(e.target,async()=>{const id=cur,b=D.songs[id].bt,k=b.stems.map(x=>x.f);delete b.stems;const mix=await DB.aGet(id).catch(()=>null);if(!mix)delete D.songs[id].bt;save();DB.sDel(k).catch(()=>{});await track(true);trOn();drawTr()});
+$("rDel").onclick=e=>sure(e.target,async()=>{const id=cur,b=D.songs[id].bt,k=b.stems.map(x=>x.f);delete b.stems;if(b.sel==="*")delete b.sel;const mix=await DB.aGet(id).catch(()=>null);if(!mix&&!b.vers&&!afUrl(id))delete D.songs[id].bt;save();DB.sDel(k).catch(()=>{});await track(true);trOn();drawTr()});
 function drawBt(){const b=ed.bt,d=$("sBt"),r=E("div","rowb"),l=E("button",0,b?"Cambiar":"Cargar audio");l.id="sBtL";l.onclick=()=>{const me=ed;askAudio((m,v)=>{if(ed!==me||!$("dSong").open)return;ed.bt={vol:1,...mxGet(ed.id),...ed.bt,name:m.name};ed.audio=v;if(!+$("sDur").value&&m.dur)$("sDur").value=m.dur;drawBt()})};r.append(l);
  if(b){const x=E("button",0,"Quitar");x.onclick=()=>{ed.bt=null;ed.audio=null;drawBt()};r.append(x)}const q=E("button",0,"Pistas separadas");q.onclick=async()=>{await $("sSave").onclick();if(!$("dSong").open)openTr()};r.append(q);d.replaceChildren(E("span",0,b?b.stems?b.stems.length+" pistas":b.name:"Sin audio"),r)}
 /* ---------- Elegir canción ---------- */
@@ -776,7 +832,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v21 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v22 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
@@ -804,7 +860,8 @@ addEventListener("pointerdown",()=>{wake();if(!acc&&navigator.requestMIDIAccess)
    - si cambiaron lo mismo, queda la que llegó antes y la otra se guarda en la canción (s.alt) para elegir en Ajustes.
    datos.json = canciones, setlists y nombres. pdf/*.bin = paquetes de PDF, que nunca se reescriben. semilla.json = biblioteca original.
    Volumen y EQ de cada canción van dentro de "sub", con la clave mx:<canción>.
-   No viajan: audios, pistas, zoom, tamaño de letra, tema ni conexión MIDI. La clave va aparte de D: nunca sale en las copias. */
+   pistas.json + pistas/ = versiones de ensayo: cada aparato las baja si se piden, nunca las sube.
+   No viajan: el resto de audios, la versión elegida, zoom, tamaño de letra, tema ni conexión MIDI. La clave va aparte de D: nunca sale en las copias. */
 const SYR="soulwhispermusic69-lgtm/setlist-nord-datos",SYF=["t","a","k","tr","bpm","dur","txt"],DEV=IOS?/iPhone/.test(navigator.userAgent)?"iPhone":"iPad":"Mac";
 const sy={c:null,base:null,pend:null,rem:null,up:{},ph:new Map(),phOk:false,on:false,again:false,t:0,fail:0,msg:"",last:0};
 const srt=(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,q)=>(o[q]=v[q],o),{}):v,stab=x=>JSON.stringify(x??null,srt),eq=(a,b)=>a===b||stab(a)===stab(b);
@@ -861,7 +918,7 @@ function syApply(M){const was=syView(D),del=[],N={},mxWas=D.cfg.sub||{};let chg=
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""),utf=t=>new TextEncoder().encode(t);
 async function gsha(u){u=u instanceof Uint8Array?u:new Uint8Array(u);const h=utf("blob "+u.length+"\0"),a=new Uint8Array(h.length+u.length);a.set(h);a.set(u,h.length);return hex(await crypto.subtle.digest("SHA-1",a))}   // la misma huella que usa git
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-async function gh(m,p,body,h){const c=sy.c,ac=new AbortController(),t=setTimeout(()=>ac.abort(),90000);let r,buf;try{r=await fetch("https://api.github.com/repos/"+c.r+p,{method:m,cache:"no-store",signal:ac.signal,headers:{Authorization:"Bearer "+c.k,...h},...(body?{body:JSON.stringify(body)}:{})});buf=r.status===304?null:await r.arrayBuffer()}catch(e){throw{net:1}}finally{clearTimeout(t)}
+async function gh(m,p,body,h){const c=sy.c,ac=new AbortController(),t=setTimeout(()=>ac.abort(),/\/pistas\//.test(p)?6e5:9e4);let r,buf;try{r=await fetch("https://api.github.com/repos/"+c.r+p,{method:m,cache:"no-store",signal:ac.signal,headers:{Authorization:"Bearer "+c.k,...h},...(body?{body:JSON.stringify(body)}:{})});buf=r.status===304?null:await r.arrayBuffer()}catch(e){throw{net:1}}finally{clearTimeout(t)}
  if(sy.c!==c)throw{off:1};const s=r.status;if(s===401)throw{m:"La clave no vale, ha caducado o la has anulado. Desconecta y pega una nueva.",stop:1};
  if(s===403||s===429){if(s===429||/rate limit|abuse/i.test(new TextDecoder().decode(buf)))throw{wait:1};throw{m:"A la clave le falta permiso. Tiene que llevar Contents: Read and write en "+c.r+".",stop:1}}
  if(s>=500)throw{net:1};return{s,buf,etag:r.headers.get("ETag"),json:()=>JSON.parse(new TextDecoder().decode(buf))}}
@@ -907,7 +964,7 @@ function syDirty(){if(sy.c&&!sy.stop){if(sy.on)sy.again=true;else syAt(4000)}}
 async function syRun(){clearTimeout(sy.t);if(!sy.c||!DB.o)return;if(sy.on){sy.again=true;return}if(navigator.onLine===false)return sySay("Sin internet. Lo pendiente se enviará al volver.");
  if(syBusy()){sySay(D.cfg.read?"En Live no se sincroniza. Seguirá al salir.":"Esperando a que termines.");return syAt(15000)}
  sy.on=true;sy.again=false;sy.stop=false;let next=0;sySay("Sincronizando…");
- try{let ok=false;for(let i=0;i<6&&!ok;i++){if(i)await new Promise(r=>setTimeout(r,300*2**i*(.5+Math.random())));ok=await syOnce()}if(!ok)throw{net:1};await syDown();sy.fail=0;sy.last=Date.now();sySay("Al día a las "+new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"})+".")}
+ try{let ok=false;for(let i=0;i<6&&!ok;i++){if(i)await new Promise(r=>setTimeout(r,300*2**i*(.5+Math.random())));ok=await syOnce()}if(!ok)throw{net:1};await syDown();if(!(Date.now()-rvOn<6e5)){rvOn=Date.now();await rvLoad().catch(()=>{rvOn=0})}sy.fail=0;sy.last=Date.now();sySay("Al día a las "+new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"})+".")}
  catch(e){if(e&&e.off)return;if(e&&e.busy){sySay("Esperando a que termines.");next=15000}else if(e&&e.stop){sy.stop=true;sySay(e.m)}else{sy.fail++;next=e&&e.wait?6e5:Math.min(6e5,15000*2**sy.fail);sySay(e&&e.wait?"GitHub pide esperar unos minutos. Sigue solo.":e&&e.net?"No llego a GitHub. Volveré a intentarlo. Todo está guardado aquí.":"Algo ha fallado. Volveré a intentarlo. Todo está guardado aquí.");if(!(e&&(e.net||e.wait)))console.error(e)}}
  finally{sy.on=false;if($("dCfg").open)syDraw();if(sy.c&&!sy.stop){if(next)syAt(next);else if(sy.again)syAt(1500)}}}
 /* importar una biblioteca o vaciar no es "borrar canciones": se olvida la base y la próxima vez se junta sin quitar nada */
@@ -965,7 +1022,7 @@ async function ftPull(){if(!DB.o||!Object.keys(D.songs).length)return 0;const t=
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)ftPull().catch(()=>{})});
 (async()=>{try{await DB.open();const s=await DB.get();if(s)D={...blank(),...JSON.parse(s)}}catch(e){toast("Este navegador no guarda los datos entre usos")}
  const seed=JSON.parse($("seed").textContent);if(seed&&!Object.keys(D.songs).length)imp(seed);
- AF=seed&&seed.auds||{};const at=await DB.rGet("auto").catch(()=>null);AT=at&&at.m||{};if(seed&&seed.auto&&!(at&&at.v>=seed.autoV))await impAuto(seed).catch(()=>{});
+ AF=seed&&seed.auds||{};rvSet(await DB.rGet("pistas").catch(()=>null));await pvLoad();const at=await DB.rGet("auto").catch(()=>null);AT=at&&at.m||{};if(seed&&seed.auto&&!(at&&at.v>=seed.autoV))await impAuto(seed).catch(()=>{});
  if(seed&&seed.mig6)mig6(seed.mig6,seed);
  if(seed&&!Object.keys(D.nord.s).length){D.nord.s=seed.nord.s;save()}
  if(seed&&seed.nord.c&&!D.nord.c){D.nord.c=seed.nord.c;save()}   // bibliotecas guardadas antes de la v5
