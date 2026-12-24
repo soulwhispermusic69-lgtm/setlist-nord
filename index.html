@@ -58,7 +58,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #text .sec{color:var(--dim);font-weight:700;font-size:.78em;margin-top:.5em}
 #text .seg{display:inline-block;vertical-align:bottom;white-space:pre}
 #text .seg u{display:block;text-decoration:none;color:var(--chord);font-weight:700;font-size:.85em;line-height:1.15;min-height:1.15em;padding-right:.4em}
-#text .empty{color:var(--dim);font-size:18px;max-width:34em}
+#bNoL{min-height:40px;font-size:15px}#bNoL.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.lyb{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}#text .empty{color:var(--dim);font-size:18px;max-width:34em}
 #tools{position:absolute}
 #parts{grid-area:parts;border-top:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--panel)}
 #pb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
@@ -174,6 +174,7 @@ dialog::backdrop{background:#000a}
    <div class="row"><select id="selSet" aria-label="Setlist"></select><button id="bClose" aria-label="Cerrar lista">✕</button></div>
    <div id="bks" role="group" aria-label="Bancos del Nord"></div>
    <input id="q" type="search" placeholder="Buscar en toda la biblioteca" autocomplete="off">
+   <button id="bNoL" aria-pressed="false">Sin letra</button>
   </div>
   <ol id="items"></ol>
   <div id="listbot"><button id="bEdit">Ordenar</button><button id="bAdd">Añadir</button><button id="bSets">Setlists</button></div>
@@ -215,7 +216,7 @@ dialog::backdrop{background:#000a}
  <div id="sSubs" class="f"></div>
  <h3>Backing track</h3><div id="sBt" class="link"></div>
  <h3>PDF</h3><p>Se ve tal cual con el botón PDF. La letra de abajo no cambia.</p><div id="sPdf" class="link"></div>
- <h3>Letra y acordes</h3><textarea id="sTxt" rows="14" spellcheck="false"></textarea>
+ <h3>Letra y acordes</h3><div class="rowb"><button id="sFind">Buscar letra con acordes</button></div><textarea id="sTxt" rows="14" spellcheck="false"></textarea>
  <div class="rowb"><button id="sDel">Borrar canción</button></div></div></dialog>
 
 <dialog id="dEq"><div class="dh"><h2>Ecualización</h2><button id="eCan">Cancelar</button><button class="pri" id="eSave">Guardar</button></div><div class="db">
@@ -384,10 +385,24 @@ function row(id,link,i){let s=D.songs[id];if(!s&&link){const x=songKeys().find(x
  const k=link||s.links[0],t=E("div","t");t.append(E("b",0,s.t),E("small",0,[s.a,s.txt?"":"sin letra"].filter(Boolean).join(" · ")||"\u00a0"));li.append(E("span","n",i+1),t);
  if(edit&&!$("q").value){const x=E("button","quiet","✕");x.setAttribute("aria-label","Quitar "+s.t);x.onclick=e=>{e.stopPropagation();set().items.splice(i,1);save();drawList()};li.append(x,E("span","grip","☰"))}
  else li.append(E("span","pos",k?Nord.label(k).replace("Song ",""):"—"));return li}
+/* Letras que faltan: filtro de la lista, búsqueda en internet con título y artista, y pegar lo copiado.
+   Sin letra = vacía o solo con acordes (menos de 6 líneas con tres palabras seguidas en minúscula) */
+let noL=false;
+const lyE=s=>!!s&&!(s.txt||"").trim(),lyNo=s=>!!s&&(lyE(s)||s.txt.split("\n").filter(l=>!/^\s*[(\[]/.test(l)&&(l.match(/(?:^|[^\p{L}])\p{Ll}[\p{Ll}']+/gu)||[]).length>=3).length<6),
+ lyQ=(t,a)=>[t.replace(/\s*[([](?:feat|ft|with|remaster|live|en directo|edit|mix|version|versión)[^)\]]*[)\]]/gi,"").replace(/\s+-\s+[^-]*\b(?:remaster(?:ed)?|live|edit|mix|version|versión|from|prod)\b.*$/i,"").replace(/\s+-\d+$/,"").trim(),(a||"").trim(),"letra y acordes"].filter(Boolean).join(" "),
+ lyFind=(t,a)=>{const l=E("a");l.href="https://www.google.com/search?q="+encodeURIComponent(lyQ(t,a));l.target="_blank";l.rel="noopener";document.body.append(l);l.click();l.remove()};
+async function lyPaste(id,go){let t="";try{t=await navigator.clipboard.readText()}catch(e){editSong(id);$("sTxt").focus();return toast("Pega la letra aquí y pulsa Guardar.")}
+ const s=D.songs[id];if(!s)return;if(!t.trim())return toast("No hay texto copiado. Copia antes la letra.");if(!lyNo(s))return toast("Esta canción ya tiene letra. No la cambio.");
+ const o=s.txt||"",nx=go&&[...$("items").children].find(l=>+l.dataset.i>idx&&l.dataset.id!==id&&lyNo(D.songs[l.dataset.id]));s.txt=t.replace(/\r/g,"").trim()+(o.trim()?"\n\n"+o:"");save();drawList();
+ if(nx){open(nx.dataset.id,nx.dataset.k,+nx.dataset.i)}else if(cur===id){vw="txt";drawSong()}
+ toast("Letra guardada en "+s.t+(o.trim()?". Los acordes siguen debajo.":""),"Deshacer",()=>{s.txt=o;save();drawList();if(cur===id)drawSong()})}
+function lyBar(s){const d=E("div","lyb"),B=(c,t,f)=>{const b=E("button",c,t);b.onclick=f;d.append(b)};B("pri","Buscar letra con acordes",()=>lyFind(s.t,s.a));B(0,"Pegar lo copiado",()=>lyPaste(s.id));if(noL)B(0,"Pegar y pasar a la siguiente",()=>lyPaste(s.id,1));return d}
 function drawList(){const q=nz($("q").value.trim());let r;
- if(q)r=Object.values(D.songs).filter(s=>nz(s.t+" "+s.a).includes(q)).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,80).map((s,i)=>row(s.id,null,i));
+ if(q)r=Object.values(D.songs).filter(s=>nz(s.t+" "+s.a).includes(q)&&(!noL||lyNo(s))).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,80).map((s,i)=>row(s.id,null,i));
  else r=set().items.map((x,i)=>row(x.id,x.k,i));
- if(!q&&set().id==="@"){let b="";r=r.flatMap(l=>{if(!l)return[];const n=l.dataset.k.split(":")[1];if(n===b)return[l];b=n;return[E("li","bk","Banco "+BL(+n)),l]})}
+ if(!q){const f=r.filter(l=>l&&lyNo(D.songs[l.dataset.id]));$("bNoL").textContent=noL?"Ver todas":"Sin letra ("+new Set(f.map(l=>l.dataset.id)).size+")";if(noL&&!edit)r=f.length?f:[E("li","bk","Aquí no falta ninguna letra")]}
+ $("bNoL").classList.toggle("on",noL);$("bNoL").setAttribute("aria-pressed",noL);
+ if(!q&&set().id==="@"){let b="";r=r.flatMap(l=>{if(!l)return[];if(!l.dataset.k)return[l];const n=l.dataset.k.split(":")[1];if(n===b)return[l];b=n;return[E("li","bk","Banco "+BL(+n)),l]})}
  $("items").replaceChildren(...r.filter(Boolean));drawSets();$("bEdit").textContent=edit?"Listo":"Ordenar";mark()}
 let idx=-1;
 function mark(scroll){const lis=[...$("items").children];const q=$("q").value.trim();
@@ -395,10 +410,10 @@ function mark(scroll){const lis=[...$("items").children];const q=$("q").value.tr
  const it=set().items,nm=i=>it[i]?D.songs[it[i].id]?D.songs[it[i].id].t:it[i].k?(partsOf(it[i].k)||{}).n||Nord.label(it[i].k):"":"";$("bPrev").replaceChildren(E("span",0,nm(idx-1)||"Anterior"));$("bPrev").disabled=idx<1;$("bNext").replaceChildren(E("span",0,nm(idx+1)||(it.length?"Fin del set":"Siguiente")));$("bNext").disabled=!nm(idx+1)}
 function drawParts(){const p=partsOf(curKey);$("pb").hidden=!p&&!(cur&&curKey&&curKey[0]==="s");if($("pb").hidden){$("pb").style.display="none";return}$("pb").style.display="";
  $("pb").replaceChildren(...[0,1,2,3,4].map(i=>{const o=subOf(curKey,i),b=E("button",(i===curPart?"on":"")+(o?" sub":""));b.append(E("em",0,i+1+(o?" · nuevo":"")),E("span",0,o?progN(o):origN(curKey,i)));b.onclick=()=>{curPart=i;drawParts();if(!canSend())return;if(o){link.go(o);nordNow=o}else{link.part(i,curKey);nordNow=curKey}};return b}))}
-function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&(D.cfg.view==="pdf"||!s.txt.trim()||(RA[s.id]||[]).some(a=>a.pf===lnH(s.txt)))?"pdf":"txt"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
+function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&!(noL&&lyNo(s))&&(D.cfg.view==="pdf"||!s.txt.trim()||(RA[s.id]||[]).some(a=>a.pf===lnH(s.txt)))?"pdf":"txt"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
  $("title").textContent=s.t;const m=$("meta");m.replaceChildren();const K=s.k&&CH.test(s.k)?trCh(s.k,s.tr):s.k;if(K)m.append(E("b",0,K),"  ");
  m.append([s.a,s.bpm?s.bpm+" bpm":"",s.tr?"acordes movidos "+(s.tr>0?"+":"−")+Math.abs(s.tr):"",curKey?Nord.label(curKey):"sin enlace con el Nord"].filter(Boolean).join(" · "));
- x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(render(s.txt,s.tr));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Pulsa Editar para escribirla o pegarla."));drawParts()}
+ x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],render(s.txt,s.tr));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
 function welcome(){const x=$("text"),p=E("p","empty",Object.keys(D.songs).length?"Elige una canción de la lista, o cambia de Song en el Nord.":"Todavía no hay canciones. Importa tu biblioteca para empezar.");x.replaceChildren(p);
  if(!Object.keys(D.songs).length){const b=E("button","pri","Importar mi biblioteca");b.onclick=()=>$("file").click();x.append(b)}}
 /* ---------- PDF ----------
@@ -855,14 +870,15 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v24 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v25 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
 const fs=d=>{if($("text").classList.contains("pdf"))return zBtn(d>0?1.2:1/1.2);D.cfg[fsK()]=Math.max(14,Math.min(72,fsv()+d));save();apply()};
 $("bRead").onclick=()=>{const x=$("text"),f=x.scrollTop/Math.max(1,x.scrollHeight);stopScroll();D.cfg.read=D.cfg.read?0:1;$("list").classList.remove("open");save();apply();x.scrollTop=f*x.scrollHeight};$("bMinus").onclick=()=>fs(-2);$("bPlus").onclick=()=>fs(2);$("bScroll").onclick=scroll;
 $("bPrev").onclick=()=>step(-1);$("bNext").onclick=()=>step(1);$("bList").onclick=()=>$("list").classList.add("open");$("bClose").onclick=()=>$("list").classList.remove("open");
-$("bEdit").onclick=()=>{edit=!edit;$("q").value="";drawList()};$("q").oninput=drawList;$("selSet").onchange=e=>useSet(e.target.value,true);
+$("bNoL").onclick=()=>{noL=!noL;if(noL)edit=false;vwId=null;drawList();drawSong();$("items").scrollTop=0};$("sFind").onclick=()=>$("sT").value.trim()?lyFind($("sT").value,$("sA").value):$("sT").focus();
+$("bEdit").onclick=()=>{edit=!edit;if(edit)noL=false;$("q").value="";drawList()};$("q").oninput=drawList;$("selSet").onchange=e=>useSet(e.target.value,true);
 $("items").onclick=e=>{const li=e.target.closest("li");if(!li||li.className==="bk"||edit&&e.target.closest(".grip"))return;const q=$("q").value.trim();if(q){const i=set().items.findIndex(x=>x.id===li.dataset.id);open(li.dataset.id,null,i,true);$("q").value="";drawList();mark(true)}else open(li.dataset.id||pickId(li.dataset.k),li.dataset.k,+li.dataset.i,true)};
 /* arrastrar para ordenar */
 $("items").addEventListener("pointerdown",e=>{const g=e.target.closest(".grip");if(!g)return;e.preventDefault();const li=g.closest("li"),ul=$("items");li.classList.add("drag");const act=set().items[idx];
