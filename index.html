@@ -41,7 +41,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #listbot{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
 #listbot button{flex:1;padding:0 6px;font-size:14px}
 #head{grid-area:head;display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
-#head .ti{flex:1;min-width:0}
+#head .ti{flex:1;min-width:0}#head #bApp{flex:none;min-width:0;min-height:36px;height:36px;padding:0 10px;font-size:13px;color:var(--dim)}.read #bApp{display:none}@media (max-width:600px){#head #bApp{font-size:0;padding:0;min-width:34px}#bApp::before{content:"⇄";font-size:17px}}
 #title{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #meta{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #meta b{color:var(--chord);font-weight:600}
@@ -183,6 +183,7 @@ dialog::backdrop{background:#000a}
   <div class="ti"><h1 id="title">Setlist Nord</h1><div id="meta"></div></div>
   <div id="ntr" role="status" hidden><small>Nord</small><b></b></div>
   <div id="beat" aria-hidden="true"></div>
+  <button id="bApp" aria-label="Abrir Setlist Fantom">Fantom</button>
   <div id="led" role="button" tabindex="0"><i></i><span>Sin Nord</span></div>
   <button id="bRead" aria-pressed="false">Live</button><button id="bSong" aria-label="Editar canción">Editar</button><button id="bCfg" aria-label="Ajustes">Ajustes</button>
  </header>
@@ -239,7 +240,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 23)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 24)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -802,6 +803,12 @@ function drawSubs(){const L=ed.links.flatMap(k=>[0,1,2,3,4].filter(i=>subOf(k,i)
 function drawLib(){const q=nz($("aQ").value.trim()),inn=new Set(set().items.map(x=>x.id));$("lib").replaceChildren(...Object.values(D.songs).filter(s=>!q||nz(s.t+" "+s.a).includes(q)).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,120).map(s=>{const b=E("button");b.append(E("small",0,inn.has(s.id)?"ya está":s.links[0]?Nord.label(s.links[0]):"sin enlace"),s.t);b.onclick=()=>{set().items.push({id:s.id});save();drawList();drawLib();toast(s.t+" añadida")};return b}))}
 $("bAdd").onclick=()=>{$("aQ").value="";drawLib();$("dAdd").showModal()};$("aQ").oninput=drawLib;$("aNew").onclick=()=>{$("dAdd").close();editSong()};
 $("bSong").onclick=()=>editSong(cur);
+/* pasar a Setlist Fantom: guarda, para el audio y suelta el MIDI antes de irse. Al volver con "atrás" se recarga para conectar de nuevo */
+const APP2=location.protocol==="file:"?"../APP ROLAND FANTOM SETLIST/Setlist Fantom (Mac).html":"fantom/";
+$("bApp").onclick=async()=>{if(impB||vBusy||trBusy)return toast("Espera a que termine de guardar los audios.");const b=$("bApp");b.disabled=true;stopScroll();P.pause();
+ try{clearTimeout(sv);if(DB.o)await DB.put(JSON.stringify(D))}catch(e){b.disabled=false;return toast("No se pudo guardar. No cambio de app para no perder nada.")}
+ try{if(mi)mi.onmidimessage=null;await Promise.race([Promise.all([mi,mo].map(x=>x&&x.close&&x.close())),new Promise(r=>setTimeout(r,500))])}catch(e){}b.disabled=false;location.assign(APP2)};
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 $("bSets").onclick=()=>{$("tName").value=set().name;$("tName").disabled=$("tDel").disabled=!!set().v;$("dSets").showModal()};$("tName").oninput=()=>{set().name=$("tName").value||"Setlist";save();drawSets()};
 const nset=(n,i)=>{const s={id:uid(),name:n,items:i};D.sets.push(s);D.cfg.set=s.id;D.cfg.home=null;idx=-1;save();drawList();$("tName").disabled=$("tDel").disabled=false;$("tName").value=n;$("tName").focus()};
 $("tNew").onclick=()=>nset("Setlist nuevo",[]);$("tDup").onclick=()=>nset(set().name+" (copia)",set().items.filter(x=>D.songs[x.id]).map(x=>({...x})));
@@ -848,7 +855,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v23 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v24 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
