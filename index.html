@@ -9,9 +9,9 @@
 <title>Setlist Nord</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--bg:#161211;--panel:#1f1a18;--raise:#2b2421;--line:#3a312d;--ink:#f6efe6;--dim:#a89b90;--red:#e0353b;--redink:#fff;--chord:#ffb84d;--ok:#5ccf8a;
+:root{--bg:#161211;--panel:#1f1a18;--raise:#2b2421;--line:#3a312d;--ink:#f6efe6;--dim:#a89b90;--red:#e0353b;--redink:#fff;--chord:#ffb84d;--sec:#ff5a5a;--ok:#5ccf8a;
  --ui:"Avenir Next","Segoe UI",system-ui,sans-serif;--num:"SF Mono",ui-monospace,Menlo,monospace}
-[data-theme=light]{--bg:#f7f3ec;--panel:#ece5da;--raise:#fffdf8;--line:#cfc4b5;--ink:#1d1715;--dim:#6b5f55;--red:#c3202b;--chord:#a34a00;--ok:#14733f}
+[data-theme=light]{--bg:#f7f3ec;--panel:#ece5da;--raise:#fffdf8;--line:#cfc4b5;--ink:#1d1715;--dim:#6b5f55;--red:#c3202b;--chord:#a34a00;--sec:#c3202b;--ok:#14733f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 var(--ui);overscroll-behavior:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -55,7 +55,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #text{grid-area:text;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 45vh;font-size:var(--fs,24px);line-height:1.35;position:relative}
 #text .l{min-height:1.35em;white-space:pre-wrap}
 #text .c{color:var(--chord);font-weight:700;white-space:pre-wrap}
-#text .sec{color:var(--dim);font-weight:700;font-size:.78em;margin-top:.5em}
+#text .sec{color:var(--sec);font-weight:700;margin-top:.3em}#text .sec small{color:var(--dim);font-size:.72em}
 #text .seg{display:inline-block;vertical-align:bottom;white-space:pre}
 #text .seg u{display:block;text-decoration:none;color:var(--chord);font-weight:700;font-size:.85em;line-height:1.15;min-height:1.15em;padding-right:.4em}
 #bNoL{min-height:40px;font-size:15px}#bNoL.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.lyb{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}#text .empty{color:var(--dim);font-size:18px;max-width:34em}
@@ -155,7 +155,7 @@ dialog::backdrop{background:#000a}
 .read #ntr{display:flex;align-items:baseline;gap:6px;padding:4px 10px}.read #ntr[hidden]{display:none}.read #ntr b{font-size:19px}
 .read #parts #bMinus,.read #parts #bPlus{font-size:14px;background:transparent;color:var(--dim)}
 .read #text{padding:14px clamp(12px,3vw,40px) 50vh;line-height:1.42;font-weight:500}
-.read #text .seg u{font-size:.92em}.read #text .sec{font-size:.7em}
+.read #text .seg u{font-size:.92em}
 .read #toast{bottom:24px}
 @media (max-width:600px){#head #bSong,#head #bCfg{font-size:0;min-width:42px;padding:0}#bSong::before{content:"✎";font-size:20px}#bCfg::before{content:"⚙\FE0E";font-size:21px}#bRead{min-width:60px;font-size:16px!important}.read #head{padding:5px 10px;gap:6px}.read #app{--side:68px}.read #parts{padding:6px 5px;gap:6px}.read #parts #bMinus,.read #parts #bPlus{display:none}.read #parts #bScroll{font-size:16px}.read #tVolL{height:142px}.read #tVol{width:122px;top:61px}.read #text{padding:10px 12px 50vh}}
 /* poca altura (iPad con el navegador recortado, móvil tumbado): dos columnas para que quepa todo */
@@ -241,7 +241,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 24)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 26)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -315,7 +315,7 @@ function render(txt,tr){const f=document.createDocumentFragment(),L=txt.replace(
     f.append(d);i++}
    else f.append(E("div","c",a))}
   else{const h=/^(\s*(?:\[?[^\]\[]{1,24}\][.:]?|(?:intro|verse|verso|chorus|estribillo|coro|solo|bridge|puente|outro|final|instrumental|pre-?chorus|pre-?estribillo)[^\s:]*(?:\s+\d+)?:?|[^:]{1,24}:)\s*)(\S.*)$/i.exec(l);
-   if(h&&isChords(h[2])){const d=E("div","c");d.append(E("span","sec",h[1]),trLine(h[2],tr));f.append(d)}else f.append(E("div",isSec(l)?"l sec":"l",l))}
+   if(h&&isChords(h[2])){const d=E("div","c");d.append(E("span","sec",h[1]),trLine(h[2],tr));f.append(d)}else if(isSec(l)){const m=/^([^·]*?)(\s*·.*)?$/.exec(l),d=E("div","l sec",m?m[1]:l);if(m&&m[2])d.append(E("small",0,m[2]));f.append(d)}else f.append(E("div","l",l))}
   f.lastChild.ln=i}
  return f}
 /* ---------- Estado ---------- */
@@ -870,7 +870,7 @@ function bankTest(){const T=$("cTeachT"),B=$("cBankB"),nm=k=>{const x=D.nord.s[k
  bank={step:1,got(m,l,pc){if(this.step!==1)return true;const f=m===1&&["p125","p100","p128","m","b"].find(c=>{const e=Nord.encode("s:1:0",1,c);return e[1][2]===l&&e[2][1]===pc});if(!f){if(m===1)T.textContent="Recibido "+l+"/"+pc+", que no es la B 1. Pon la primera del banco B, parte 1.";return true}link.rx=f;this.step=2;say("Recibido. El Nord manda bien la B 1.");tests.sort((a,b)=>(b[0]===link.rx)-(a[0]===link.rx)||a[1]-b[1]);setTimeout(()=>bank&&tryOne(),900);return true}};
  say("Paso 1: en el Nord, con Song Mode encendido, pon otra Song y luego la primera del banco B"+nm("1:0")+". La app la detecta sola.",["No la detecta",()=>{bank.step=2;tryOne()}],["Cancelar",()=>end("")])}
 $("cBank").onclick=bankTest;
-$("cCopy").onclick=async()=>{const t="Setlist Nord v25 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
+$("cCopy").onclick=async()=>{const t="Setlist Nord v26 · envío "+link.tx+"/"+link.slow+" · recepción "+link.rx+"\n"+lines.join("\n");try{await navigator.clipboard.writeText(t);toast("Copiado. Pégalo en el chat.")}catch(e){const r=document.createRange();r.selectNodeContents($("log"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Texto marcado: cópialo con Cmd + C")}};
 $("dCfg").addEventListener("close",()=>{teach=null;if(bank){bank=null;$("cTeachT").textContent="";$("cBankB").replaceChildren()}});
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
