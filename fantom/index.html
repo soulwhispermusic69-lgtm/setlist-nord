@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 22)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 23)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -357,7 +357,8 @@ function songKeys(){if(vsC)return vsC;const m=new Map(Object.keys(D.nord.s).map(
  return vsC=[...m].map(([k,id])=>({k,id,b:+k.split(":")[1],n:+k.split(":")[2]})).sort((a,b)=>a.b-b.b||a.n-b.n)}
 const bankNos=()=>[...new Set(songKeys().map(x=>x.b))],BL=b=>"ABCDEFGHIJKLMNOP"[b];
 const isJam=k=>!!(partsOf(k)||{}).jam;
-const vset=id=>({id,v:1,name:id==="@j"?"JAM (C1-C16)":id==="@"?"Todas las escenas":"Fantom banco "+BL(+id.slice(1)),items:songKeys().filter(x=>id==="@"||(id==="@j"?isJam(x.k):x.b===+id.slice(1)&&!isJam(x.k))).map(({k,id})=>({k,id}))});
+const sinEsc=()=>Object.values(D.songs).filter(s=>!(s.links||[]).length&&!/^jam/.test(s.id)).sort((a,b)=>a.t.localeCompare(b.t)).map(s=>({id:s.id}));
+const vset=id=>id==="@x"?{id,v:1,name:"Sin escena",items:sinEsc()}:({id,v:1,name:id==="@j"?"JAM (C1-C16)":id==="@"?"Todas las escenas":"Fantom banco "+BL(+id.slice(1)),items:songKeys().filter(x=>id==="@"||(id==="@j"?isJam(x.k):x.b===+id.slice(1)&&!isJam(x.k))).map(({k,id})=>({k,id}))});
 const bankId=b=>{const t=D.sets.find(s=>s.id==="b"+b);return t&&songKeys().every(x=>x.b!==b||x.id&&t.items.some(y=>y.k===x.k&&y.id===x.id))?t.id:"@"+b};
 let vsS=null;
 const set=()=>{const c=String(D.cfg.set||"");if(c[0]==="@"){if(!vsS||vsS.id!==c)vsS=vset(c);if(vsS.items.length)return vsS}return D.sets.find(s=>s.id===c)||D.sets[0]};
@@ -380,9 +381,9 @@ function drawNtr(){const s=D.songs[cur],b=$("ntr");b.hidden=!s;if(!s)return;cons
 const partsOf=k=>k&&k[0]==="s"&&D.nord.s[k.slice(2)]||null;
 /* sonidos de la escena: los de sus zonas; mientras el mapa no los traiga, los programas del Nord de esa canción */
 const zon=x=>(x&&x.z||[]).map((t,i)=>[i+1,t]).filter(a=>a[1]),sonid=x=>{const z=zon(x);return z.length?z:(x&&x.p||[]).filter(Boolean).map(t=>["Nord",t])};
-function drawSets(){const s=$("selSet"),c=set(),all=vset("@"),L=[...D.sets];if(c.v&&c.id!=="@")L.push(c);if(c.id!=="@j")L.push(vset("@j"));if(all.items.length)L.push(all);
+function drawSets(){const s=$("selSet"),c=set(),all=vset("@"),L=[...D.sets];if(c.v&&c.id!=="@")L.push(c);if(c.id!=="@j")L.push(vset("@j"));if(c.id!=="@x"&&sinEsc().length)L.push(vset("@x"));if(all.items.length)L.push(all);
  s.replaceChildren(...L.map(x=>{const o=E("option",0,x.name+" ("+x.items.length+")");o.value=x.id;return o}));s.value=c.id;$("bEdit").disabled=!!c.v;$("bAdd").classList.toggle("off",!!c.v);
- const B=bankNos().map(b=>[bankId(b),"Fantom "+BL(b),"Banco "+BL(b)+" del Fantom"]);B.push(["@j","JAM C1-C16","JAM, escenas C1 a C16"]);if(B.length)B.push(["@","Todas","Todas las escenas"]);
+ const B=bankNos().map(b=>[bankId(b),"Fantom "+BL(b),"Banco "+BL(b)+" del Fantom"]);B.push(["@j","JAM C1-C16","JAM, escenas C1 a C16"]);if(sinEsc().length)B.push(["@x","Sin escena","Canciones sin escena"]);if(B.length)B.push(["@","Todas","Todas las escenas"]);
  $("bks").replaceChildren(...B.map(([id,t,l])=>{const b=E("button",id===c.id?"on":"",t);b.setAttribute("aria-label",l);b.setAttribute("aria-pressed",id===c.id);b.onclick=()=>useSet(id,true);return b}))}
 function row(id,link,i){let s=D.songs[id];if(!s&&link){const x=songKeys().find(x=>x.k===link);id=x&&x.id||"";s=D.songs[id]||{t:(partsOf(link)||{}).n||Nord.label(link),a:"",txt:"",links:[link]}}if(!s)return null;const li=E("li");li.dataset.i=i;li.dataset.id=id;if(link)li.dataset.k=link;
  const k=link||s.links[0],t=E("div","t");t.append(E("b",0,s.t),E("small",0,[s.a,s.txt||isJam(s.links[0])?"":"sin letra"].filter(Boolean).join(" · ")||"\u00a0"));li.append(E("span","n",i+1),t);
@@ -1019,6 +1020,7 @@ function nordIn(X,ack={}){const B=D.nb||{songs:{},sets:{},ns:{}},N={songs:{},set
  for(const t of X.sets)if(/^b\d$/.test(t.id))for(const x of t.items)if(x.k&&X.songs[x.id]&&X.songs[x.id].links.includes(x.k))own.set(x.k,x.id);
  const idOf={};for(const[g]of ESC.e){const x=ns[g],sb=sub["s:"+g]||{};if(x)N.ns[g]={n:x.n,p:[0,1,2,3,4].map(i=>sb[i]&&X.nord.p[sb[i].slice(2)]||x.p[i]||"")};
   let id=own.get("s:"+g);if(!id){if(!x)continue;id="f"+g.replace(":","x")}idOf[g]=id;(N.k[id]=N.k[id]||[]).push(g)}
+ for(const id in X.songs)if(!N.k[id])N.k[id]=[];   // sin escena: entra igual, con su letra u hoja
  for(const[id,gs]of Object.entries(N.k)){const s=X.songs[id]||{t:N.ns[gs[0]].n},main=(s.links||[]).map(k=>k.slice(2)).filter(g=>gs.includes(g));N.songs[id]=sIn({...s,links:[...new Set([...main,...gs].map(toF))]})}
  const add=(id,n,i)=>{if(!i.length)return;N.so.push(id);N.sets[id]={n,i}};
  for(const t of X.sets){if(/^b\d$/.test(t.id))continue;add(t.id,t.name,t.items.flatMap(x=>{const g=x.k&&x.k.slice(2);if(g&&idOf[g])return[{id:idOf[g],k:toF(g)}];return N.songs[x.id]?[{id:x.id}]:[]}))}
