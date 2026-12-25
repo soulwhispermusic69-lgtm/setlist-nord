@@ -168,6 +168,7 @@ dialog::backdrop{background:#000a}
 #bAdd.off{color:var(--dim)}#sbox>#sgrid.zz{grid-template:auto repeat(4,minmax(58px,1fr))/repeat(4,minmax(0,1fr));align-content:stretch;gap:10px}#sgrid.zz>button{min-width:0;padding:6px 10px;font-size:17px;font-weight:600;line-height:1.2;white-space:normal;overflow-wrap:anywhere}#sgrid.zz>button small{font-size:13px;margin-bottom:4px}@media (max-width:600px){#sbox>#sgrid.zz{grid-template:auto repeat(var(--g),minmax(46px,1fr))/repeat(2,minmax(0,1fr));gap:6px}#sgrid.zz>button{min-height:46px;font-size:13px;line-height:1.1;padding:2px 8px}#sgrid.zz>button small{font-size:11px;margin:0}}
 #app #text.jamv{padding:12px}#text .jw{height:100%;min-height:440px;display:grid;grid-template:minmax(0,6fr) minmax(0,4fr)/minmax(0,1fr);gap:18px}#text .jam,#text .jz{display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:8px;min-height:0}#text .jw button,#text .jz .no{min-width:0;min-height:0;padding:3px 10px;line-height:1.12;text-align:left;overflow:hidden;overflow-wrap:anywhere;white-space:normal}#text .jam button{font-size:18px;font-weight:600}#text .jz button{font-size:15px;font-weight:600}#text .jw small{display:block;font:12px var(--num);color:var(--dim);margin-bottom:2px}#text .jw .on{background:var(--red);border-color:var(--red);color:#fff}#text .jw .on small{color:#fff}.jz .no,#sgrid .no{border:1px dashed var(--line);border-radius:10px;opacity:.45;display:flex;align-items:center}#sgrid .no{padding:6px 10px}#text .jz .no small{margin:0}@media (max-width:600px){#text .jw{min-height:560px;gap:12px}#text .jam,#text .jz{gap:5px}#text .jw button,#text .jz .no{padding:2px 5px}#text .jam button{font-size:12px}#text .jz button{font-size:11px;line-height:1.05}#text .jw small{font-size:10px;margin:0}#sgrid .no{display:none}}@media (max-height:800px) and (min-width:601px){#text .jz button{font-size:14px;padding:2px 8px}#text .jz small{font-size:11px;margin:0}#text .jw{gap:14px}#text .jam,#text .jz{gap:6px}}
 #bApp{flex:none;min-width:0;min-height:36px;height:36px;padding:0 10px;font-size:13px;color:var(--dim)}.read #bApp{display:none}@media (max-width:600px){#bApp{font-size:0!important;min-width:36px!important;padding:0}#bApp::before{content:"⇄";font-size:17px}}
+#kt{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;min-width:0}#kt button{min-width:0;min-height:42px;font-size:22px;font-weight:700;padding:0}#kt #ktV{font-size:16px}#kt #ktV.on{background:var(--red);border-color:var(--red);color:#fff}.read #kt{grid-template-columns:1fr 1fr;grid-template-areas:"v v" "d u";gap:4px;flex:none;order:0}.read #kt #ktD{grid-area:d}.read #kt #ktU{grid-area:u}.read #kt #ktV{grid-area:v;font-size:14px}.read #parts #kt button{min-height:40px;padding:0}
 </style>
 </head>
 <body>
@@ -194,6 +195,7 @@ dialog::backdrop{background:#000a}
  <main id="text"></main>
  <div id="pNav" role="group" aria-label="Páginas del PDF" hidden><button id="pgUp" aria-label="Página anterior">▲</button><span id="pgN"></span><button id="pgDn" aria-label="Página siguiente">▼</button></div>
  <footer id="parts">
+  <div id="kt" role="group" aria-label="Transpose"><button id="ktD" aria-label="Bajar un semitono">−</button><button id="ktV" aria-label="Volver a tono 0">Tono 0</button><button id="ktU" aria-label="Subir un semitono">+</button></div>
   <div id="pb"></div>
   <div id="trk"><button id="tPlay" class="pri" aria-label="Reproducir pista">▶︎</button><button id="tStop" aria-label="Volver al principio">■</button><input id="tPos" class="fd" type="range" min="0" max="1" step="0.1" value="0" aria-label="Posición de la pista"><time id="tTime">0:00</time><label id="tVolL">Volumen<input id="tVol" class="fd v" type="range" min="0" max="1" step="0.01"></label><button id="tEq">EQ</button><button id="tTr">Pistas</button><span id="tMiss"></span><button id="tLoad">Cargar audio</button></div>
   <div id="nav">
@@ -243,7 +245,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 23)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 24)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -946,6 +948,12 @@ let appGo=false;$("bApp").onclick=async()=>{if(appGo||D.cfg.read)return;if(impB|
  location.href=encodeURI(location.protocol==="file:"?"../APP NORD STAGE SETLIST/Setlist Nord (Mac).html":"../")};
 /* si el navegador vuelve atrás a una copia parada de la página, se abre de nuevo */
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+/* transpose en directo: cambia el tono de lo que suena en el Fantom (Master Key Shift), en todas las escenas hasta volver a 0. No graba nada */
+let kt=+localStorage.getItem("fantomTono")||0;
+const ktDraw=()=>{const v=$("ktV");v.textContent="Tono "+(kt>0?"+":kt<0?"−":"")+Math.abs(kt);v.classList.toggle("on",!!kt)};ktDraw();
+function ktSet(n){if(!canSend())return toast("El Fantom no está conectado.");n=Math.max(-12,Math.min(12,n));
+ const go=()=>{try{link.h.send([240,127,127,4,4,0,64+n,247])}catch(e){return link.h.fail(e)}kt=n;try{localStorage.setItem("fantomTono",n)}catch(e){}ktDraw()};if(sxA)go();else sxAsk().then(go)}
+$("ktD").onclick=()=>ktSet(kt-1);$("ktU").onclick=()=>ktSet(kt+1);$("ktV").onclick=()=>ktSet(0);
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
 const fs=d=>{if($("text").classList.contains("pdf"))return zBtn(d>0?1.2:1/1.2);D.cfg[fsK()]=Math.max(14,Math.min(72,fsv()+d));save();apply()};
