@@ -241,7 +241,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 29)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 31)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -396,7 +396,12 @@ async function lyPaste(id,go){let t="";try{t=await navigator.clipboard.readText(
  const o=s.txt||"",nx=go&&[...$("items").children].find(l=>+l.dataset.i>idx&&l.dataset.id!==id&&lyNo(D.songs[l.dataset.id]));s.txt=t.replace(/\r/g,"").trim()+(o.trim()?"\n\n"+o:"");save();drawList();
  if(nx){open(nx.dataset.id,nx.dataset.k,+nx.dataset.i)}else if(cur===id){vw="txt";drawSong()}
  toast("Letra guardada en "+s.t+(o.trim()?". Los acordes siguen debajo.":""),"Deshacer",()=>{s.txt=o;save();drawList();if(cur===id)drawSong()})}
-function lyBar(s){const d=E("div","lyb"),B=(c,t,f)=>{const b=E("button",c,t);b.onclick=f;d.append(b)};B("pri","Buscar letra con acordes",()=>lyFind(s.t,s.a));B(0,"Pegar lo copiado",()=>lyPaste(s.id));if(noL)B(0,"Pegar y pasar a la siguiente",()=>lyPaste(s.id,1));return d}
+async function lyEnd(id){let t="";try{t=await navigator.clipboard.readText()}catch(e){editSong(id);const x=$("sTxt");x.value=x.value.trim()?x.value.trimEnd()+"\n\n":"";x.focus();x.setSelectionRange(x.value.length,x.value.length);x.scrollTop=x.scrollHeight;return toast("Pega al final y pulsa Guardar.")}
+ const s=D.songs[id];if(!s)return;if(!t.trim())return toast("No hay texto copiado. Copia antes la letra.");
+ const o=s.txt||"";s.txt=(o.trim()?o.trimEnd()+"\n\n":"")+t.replace(/\r/g,"").trim();save();drawList();const top=$("text").scrollTop;if(cur===id){vw="txt";drawSong();$("text").scrollTop=top}
+ toast("Añadido al final de "+s.t,"Deshacer",()=>{s.txt=o;save();drawList();if(cur===id)drawSong()})}
+function lyTail(s){const d=E("div","lyb lyt"),B=(t,f)=>{const b=E("button",0,t);b.onclick=f;d.append(b)};B("Buscar letra con acordes",()=>lyFind(s.t,s.a));B("Pegar lo copiado al final",()=>lyEnd(s.id));return d}
+function lyBar(s){const d=E("div","lyb"),B=(c,t,f)=>{const b=E("button",c,t);b.onclick=f;d.append(b)};B("pri","Buscar letra con acordes",()=>lyFind(s.t,s.a));B(0,"Pegar lo copiado",()=>lyPaste(s.id));if((s.txt||"").trim())B(0,"Pegar lo copiado al final",()=>lyEnd(s.id));if(noL)B(0,"Pegar y pasar a la siguiente",()=>lyPaste(s.id,1));return d}
 function drawList(){const q=nz($("q").value.trim());let r;
  if(q)r=Object.values(D.songs).filter(s=>nz(s.t+" "+s.a).includes(q)&&(!noL||lyNo(s))).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,80).map((s,i)=>row(s.id,null,i));
  else r=set().items.map((x,i)=>row(x.id,x.k,i));
@@ -413,7 +418,7 @@ function drawParts(){const p=partsOf(curKey);$("pb").hidden=!p&&!(cur&&curKey&&c
 function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&!(noL&&lyNo(s))&&(D.cfg.view==="pdf"||!s.txt.trim()||(RA[s.id]||[]).some(a=>a.pf===lnH(s.txt)))?"pdf":"txt"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
  $("title").textContent=s.t;const m=$("meta");m.replaceChildren();const K=s.k&&CH.test(s.k)?trCh(s.k,s.tr):s.k;if(K)m.append(E("b",0,K),"  ");
  m.append([s.a,s.bpm?s.bpm+" bpm":"",s.tr?"acordes movidos "+(s.tr>0?"+":"−")+Math.abs(s.tr):"",curKey?Nord.label(curKey):"sin enlace con el Nord"].filter(Boolean).join(" · "));
- x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],atrBar(s),render(s.txt,s.tr));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
+ x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],atrBar(s),render(s.txt,s.tr),lyTail(s));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
 function welcome(){const x=$("text"),p=E("p","empty",Object.keys(D.songs).length?"Elige una canción de la lista, o cambia de Song en el Nord.":"Todavía no hay canciones. Importa tu biblioteca para empezar.");x.replaceChildren(p);
  if(!Object.keys(D.songs).length){const b=E("button","pri","Importar mi biblioteca");b.onclick=()=>$("file").click();x.append(b)}}
 /* ---------- PDF ----------
@@ -1144,5 +1149,6 @@ document.addEventListener("pointerdown",e=>{if((L.classList.contains("busca")||L
 @media (max-width:600px){#list.open{left:3vw;width:94vw}}
 @media (max-height:520px){#list.open{top:var(--vvt,0px);height:var(--vvh,100dvh)}}
 </style>
+<style>.lyt{margin:28px 0 0;font-family:system-ui,sans-serif}.lyt button{font-size:15px;min-height:44px}</style>
 </body>
 </html>
