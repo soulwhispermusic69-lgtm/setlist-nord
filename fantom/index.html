@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 27)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 28)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -439,7 +439,7 @@ function jamGrid(){const g=E("div","jam");g.append(...ESC.j.map(([n,t])=>{const 
 function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;vw=s&&s.pdf&&!(noL&&lyNo(s))&&(D.cfg.view==="pdf"||!s.txt.trim()||(RA[s.id]||[]).some(a=>a.pf===lnH(s.txt)))?"pdf":"txt"}drawVw();x.classList.toggle("jamv",!!s&&isJam(curKey));if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Fantom";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
  $("title").textContent=s.t;const m=$("meta");m.replaceChildren();const K=s.k&&CH.test(s.k)?trCh(s.k,s.tr):s.k;if(K)m.append(E("b",0,K),"  ");
  m.append([s.a,s.bpm?s.bpm+" bpm":"",s.tr?"acordes movidos "+(s.tr>0?"+":"−")+Math.abs(s.tr):"",curKey?Nord.label(curKey):"sin enlace con el Fantom"].filter(Boolean).join(" · "));
- x.scrollTop=x.scrollLeft=0;if(isJam(curKey)){const w=E("div","jw");w.append(jamGrid(),E("div","jz"));x.replaceChildren(w,...(s.txt.trim()?[render(s.txt,s.tr)]:[]))}else if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],render(s.txt,s.tr));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
+ x.scrollTop=x.scrollLeft=0;if(isJam(curKey)){const w=E("div","jw");w.append(jamGrid(),E("div","jz"));x.replaceChildren(w,...(s.txt.trim()?[render(s.txt,s.tr)]:[]))}else if(vw==="pdf"&&s.pdf)pdfOn(cur);else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],atrBar(s),render(s.txt,s.tr));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
 function welcome(){const x=$("text"),p=E("p","empty",Object.keys(D.songs).some(i=>!/^jam/.test(i))?"Elige una canción de la lista, o cambia de escena en el Fantom.":"Todavía no hay canciones. Abre antes Setlist Nord en este mismo navegador, o importa tu biblioteca.");x.replaceChildren(p);
  if(!Object.keys(D.songs).some(i=>!/^jam/.test(i))){const b=E("button","pri","Importar mi biblioteca");b.onclick=()=>$("file").click();x.append(b)}}
 /* ---------- PDF ----------
@@ -949,6 +949,13 @@ let appGo=false;$("bApp").onclick=async()=>{if(appGo||D.cfg.read)return;if(impB|
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 /* el botón de transpose se quitó (v26): si dejó un tono puesto en el Fantom, vuelve a 0 en cuanto esté conectado */
 if(+localStorage.getItem("fantomTono")){const ktOff=setInterval(()=>{if(!canSend())return;clearInterval(ktOff);const go=()=>{try{link.h.send([240,127,127,4,4,0,64,247])}catch(e){return link.h.fail(e)}localStorage.removeItem("fantomTono")};if(sxA)go();else sxAsk().then(go)},1000)}
+/* ---------- Tono de los acordes en pantalla (solo se ve; al teclado no se le manda nada) ---------- */
+const atrN=n=>n?(n>0?"+":"−")+Math.abs(n):"0";
+function atrSet(s,n){const x=$("text"),y=x.scrollTop;s.tr=Math.max(-11,Math.min(11,n));save();drawSong();x.scrollTop=y}
+function atrBar(s){const d=E("div","atr"),b=(t,l,f,c)=>{const e=E("button",c||"",t);e.setAttribute("aria-label",l);e.onclick=ev=>{ev.stopPropagation();atrSet(s,f())};return e};
+ d.append(b("−","Acordes un semitono abajo",()=>(+s.tr||0)-1),b("Acordes "+atrN(+s.tr||0),"Acordes como están escritos",()=>0,"v"+(+s.tr?" on":"")),b("+","Acordes un semitono arriba",()=>(+s.tr||0)+1));return d}
+/* y en Editar canción, el número con sus botones */
+{const i=$("sTr"),w=E("div","trs");i.before(w);const b=(t,n)=>{const e=E("button","",t);e.type="button";e.setAttribute("aria-label",(n<0?"Bajar":"Subir")+" un semitono");e.onclick=ev=>{ev.preventDefault();i.value=Math.max(-11,Math.min(11,(+i.value||0)+n));i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}))};return e};w.append(b("−",-1),i,b("+",1))}
 $("cTheme").onclick=()=>{D.cfg.theme=D.cfg.theme==="dark"?"light":"dark";save();apply()};$("cBeat").onclick=()=>{D.cfg.beat=D.cfg.beat?0:1;save();beat();toast(D.cfg.beat?"Pulso activado":"Pulso desactivado")};
 const fsK=()=>D.cfg.read?"fsr":"fs",fsv=()=>D.cfg.read?D.cfg.fsr||Math.min(72,D.cfg.fs+(innerWidth<600?0:4)):D.cfg.fs;
 const fs=d=>{if($("text").classList.contains("pdf"))return zBtn(d>0?1.2:1/1.2);D.cfg[fsK()]=Math.max(14,Math.min(72,fsv()+d));save();apply()};
@@ -1109,5 +1116,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")fin()});
 document.addEventListener("pointerdown",e=>{if(L.classList.contains("busca")&&!e.target.closest("dialog")){const r=L.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopPropagation();fin();addEventListener("click",c=>{c.preventDefault();c.stopPropagation()},{capture:true,once:true})}}},true);
 })();
 </script>
+<style>
+.atr{display:flex;justify-content:flex-end;align-items:stretch;gap:6px;margin:0 0 6px;font-family:system-ui,sans-serif;white-space:nowrap}
+.atr button{min-width:56px;min-height:44px;font-size:24px;font-weight:700;padding:0 10px;line-height:1}
+.atr button.v{font-size:16px;min-width:124px}.atr button.v.on{background:var(--red);border-color:var(--red);color:#fff}
+.trs{display:flex;gap:6px}.trs input{flex:1;min-width:0;text-align:center}.trs button{min-width:52px;font-size:22px}
+</style>
 </body>
 </html>
