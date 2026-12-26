@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 26)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 27)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -1077,6 +1077,37 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)nordNew().
  escenas();await nordPull();const seed=JSON.parse(($("seed")||{}).textContent||"null");if(seed&&!Object.keys(D.songs).length){await xLoad(seed.lib);nordIn(seed.lib);save()}jam();AF=seed&&seed.auds||{};rvSet(await NB.get("pistas").catch(()=>null));await pvLoad();
  const at=await DB.rGet("auto").catch(()=>null),an=await NB.get("auto");AT={...(seed&&seed.auto),...(an&&an.m),...(at&&at.m)};
  apply();drawList();drawSong();track();state();midi();if(DB.o)audFix().catch(()=>{}).then(afFix);else afFix();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+</script>
+<style>
+/* buscador grande: mientras se busca una canción, la lista ocupa el 80 % de lo que se ve (con teclado, encima de él) */
+#list.busca{position:fixed;inset:auto;left:10vw;width:80vw;top:calc(var(--vvt,0px) + var(--vvh,100dvh)*.1);height:calc(var(--vvh,100dvh)*.8);z-index:40;transform:none;transition:none;border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:0;box-shadow:0 0 0 100vmax #000c}
+#list.busca #bClose{display:block}
+#list.busca #listbot{display:none}
+#list.busca #q{font-size:22px;min-height:52px}
+#list.busca #items li{min-height:60px}
+#list.busca #items .t b{font-size:21px;white-space:normal}
+#list.busca #items .t small{font-size:15px}
+#dAdd{width:80vw;max-width:80vw;height:80vh;height:80dvh;max-height:80dvh}
+#dAdd .db{flex:1;min-height:0;overflow-y:auto}
+#aQ{font-size:22px;min-height:52px}
+#lib{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#lib button{font-size:19px;min-height:62px}
+@media (max-width:600px){#list.busca{left:3vw;width:94vw}#dAdd{width:94vw;max-width:94vw}#list.busca #bks{display:none}}
+@media (max-height:520px){#list.busca{top:var(--vvt,0px);height:var(--vvh,100dvh)}#list.busca #bks,#list.busca #bNoL{display:none}}
+</style>
+<script>
+(()=>{const L=document.getElementById("list"),Q=document.getElementById("q"),V=window.visualViewport;
+const fit=()=>{if(!V)return;const r=document.documentElement.style;r.setProperty("--vvh",V.height+"px");r.setProperty("--vvt",V.offsetTop+"px")};
+if(V){V.addEventListener("resize",fit);V.addEventListener("scroll",fit)}fit();
+const fin=()=>{if(!L.classList.contains("busca"))return;L.classList.remove("busca");Q.value="";Q.dispatchEvent(new Event("input"));Q.blur()};
+Q.addEventListener("focus",()=>{fit();L.classList.add("busca")});
+/* al elegir canción o cerrar, vuelve a su tamaño (después de que la app haga lo suyo) */
+document.getElementById("items").addEventListener("click",e=>{const li=e.target.closest("li");if(li&&li.className!=="bk")setTimeout(fin)});
+document.getElementById("bClose").addEventListener("click",fin);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fin()});
+/* tocar fuera lo cierra */
+document.addEventListener("pointerdown",e=>{if(L.classList.contains("busca")&&!e.target.closest("dialog")){const r=L.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopPropagation();fin();addEventListener("click",c=>{c.preventDefault();c.stopPropagation()},{capture:true,once:true})}}},true);
+})();
 </script>
 </body>
 </html>
