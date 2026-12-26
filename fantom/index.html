@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 39)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 40)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -447,6 +447,10 @@ const zUnkeep=()=>{if(!zKept(curKey))return;const k=curKey,v=D.cfg.zs[k];delete 
 let zRen=null;
 function zEdit(k){const base=(rawOf(k)||{}).z||[];return Array.from({length:16},(_,i)=>{const l=E("label","no"),x=E("input");l.style.cssText="display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:6px;padding:6px;min-width:0";x.value=((D.cfg.zn||{})[k]||{})[i]||base[i]||"";x.setAttribute("aria-label","Nombre de la zona "+(i+1));x.style.cssText="width:100%;min-width:0;box-sizing:border-box;font-size:16px";
  x.oninput=()=>{const N=D.cfg.zn=D.cfg.zn||{},n=N[k]={...N[k]},v=x.value.trim();if(v&&v!==base[i])n[i]=v;else delete n[i];if(!Object.keys(n).length)delete N[k];save();drawParts()};l.append(E("small",0,"Zona "+(i+1)),x);return l})}
+/* seguir los pads del Fantom: no mandan nada por MIDI, así que se le pregunta qué zonas suenan. Si no contesta varias veces, se pregunta menos */
+let fMiss=0,fSkip=0;
+setInterval(()=>{const k=curKey;if(document.hidden||!k||nordNow!==k||!sxA||!canSend()||!partsOf(k)||link.rd||link.q.length||Date.now()-zT<2000||Date.now()-link.t<1500)return;if(fMiss>2&&++fSkip%6)return;
+ const was=String(zOn()||"");link.ask(k,g=>{if(!g){fMiss++;return}fMiss=0;if(curKey!==k||String(g)===was)return;drawParts();if($("dSounds").open&&!zRen&&!zPick)drawSounds()})},1500);
 /* las 16 zonas en 4x4. add = Sumar */
 function z16(X,add){const o=zOn()||[],z=X.z||[];return Array.from({length:16},(_,i)=>{const t=z[i];if(!t){const e=E("div","no");e.append(E("small",0,"Zona "+(i+1)));return e}const b=E("button",o[i]?"on":"");b.append(E("small",0,"Zona "+(i+1)),E("span",0,t));
  b.onclick=()=>{setZones(Array.from({length:16},(_,j)=>j===i?(add===1?!o[j]:true):add===1?!!o[j]:false),-1,add===1?-1:i);if($("dSounds").open)drawSounds()};return b})}
