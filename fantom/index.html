@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 31)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 32)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -868,7 +868,7 @@ function drawSounds(){const q=nz($("pQ").value.trim()),P=Object.entries(D.nord.p
  a.sort((x,y)=>x[0][0]==="p"||y[0][0]==="p"?x[0][0].localeCompare(y[0][0])||x[1].localeCompare(y[1]):Nord.split(x[0]).b-Nord.split(y[0]).b||Nord.split(x[0]).n-Nord.split(y[0]).n);
  const now=sSel||nordNow;$("sgrid").replaceChildren(...(a.length?a.map(([key,t,z])=>{const b=E("button",key===now?"on":"");b.append(E("small",0,Nord.label(key)),t);if(z)b.append(E("small",0,z));b.onclick=()=>{sSel=key;if(canSend()){link.go(key);fromNord(key)}drawSounds()};return b}):[E("p",0,"No hay sonidos aquí.")]));}
 $("pQ").oninput=drawSounds;$("bSounds").onclick=()=>{sSel=null;$("pQ").value="";if(curKey)sCat=zon(partsOf(curKey)).length?"z":"s"+curKey.split(":")[1];if(sCat==="z"&&mo&&sxA&&nordNow===curKey){const k=curKey;link.ask(k,g=>{if(g&&curKey===k){drawParts();if($("dSounds").open)drawSounds()}})}drawSounds();$("dSounds").showModal();const o=$("scat").querySelector(".on");o&&o.scrollIntoView({block:"nearest"})};
-function drawLib(){const q=nz($("aQ").value.trim()),inn=new Set(set().items.map(x=>x.id));$("lib").replaceChildren(...Object.values(D.songs).filter(s=>!q||nz(s.t+" "+s.a).includes(q)).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,120).map(s=>{const b=E("button");b.append(E("small",0,inn.has(s.id)?"ya está":s.links[0]?Nord.label(s.links[0]):"sin enlace"),s.t);b.onclick=()=>{set().items.push({id:s.id});save();drawList();drawLib();toast(s.t+" añadida")};return b}))}
+function drawLib(){const q=nz($("aQ").value.trim()),inn=new Set(set().items.map(x=>x.id));$("lib").replaceChildren(...Object.values(D.songs).filter(s=>!q||nz(s.t+" "+s.a).includes(q)).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,120).map(s=>{const b=E("button");b.append(E("small",0,inn.has(s.id)?"ya está":s.links[0]?Nord.label(s.links[0]):"sin enlace"),s.t);if(inn.has(s.id))b.className="dentro";b.onclick=()=>{set().items.push({id:s.id});save();drawList();drawLib();toast(s.t+" añadida")};return b}))}
 $("bAdd").onclick=()=>{if(set().v)return toast("Los bancos son fijos. Crea un setlist y añade ahí las canciones.","Crear",()=>{$("bSets").click();$("tNew").click()});$("aQ").value="";drawLib();$("dAdd").showModal()};$("aQ").oninput=drawLib;$("aNew").onclick=()=>{$("dAdd").close();editSong()};
 $("bSong").onclick=()=>editSong(cur);
 $("bSets").onclick=()=>{$("tName").value=set().name;$("tName").disabled=$("tDel").disabled=!!set().v;$("dSets").showModal()};$("tName").oninput=()=>{set().name=$("tName").value||"Setlist";save();drawSets()};
@@ -1141,5 +1141,6 @@ document.addEventListener("pointerdown",e=>{if((L.classList.contains("busca")||L
 @media (max-height:520px){#list.open{top:var(--vvt,0px);height:var(--vvh,100dvh)}}
 </style>
 <style>.lyt{margin:28px 0 0;font-family:system-ui,sans-serif}.lyt button{font-size:15px;min-height:44px}</style>
+<style>#lib button.dentro{background:#ffd60a;border-color:#ffd60a;color:#111}#lib button.dentro small{color:#111;font-weight:700}</style>
 </body>
 </html>
