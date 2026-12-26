@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 35)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 36)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -387,7 +387,7 @@ function drawSets(){const s=$("selSet"),c=set(),all=vset("@"),L=[...D.sets];if(c
  $("bks").replaceChildren(...B.map(([id,t,l])=>{const b=E("button",id===c.id?"on":"",t);b.setAttribute("aria-label",l);b.setAttribute("aria-pressed",id===c.id);b.onclick=()=>useSet(id,true);return b}))}
 function row(id,link,i){let s=D.songs[id];if(!s&&link){const x=songKeys().find(x=>x.k===link);id=x&&x.id||"";s=D.songs[id]||{t:(partsOf(link)||{}).n||Nord.label(link),a:"",txt:"",links:[link]}}if(!s)return null;const li=E("li");li.dataset.i=i;li.dataset.id=id;if(link)li.dataset.k=link;
  const k=link||s.links[0],t=E("div","t");t.append(E("b",0,s.t),E("small",0,[s.a,s.txt||isJam(s.links[0])?"":"sin letra"].filter(Boolean).join(" · ")||"\u00a0"));li.append(E("span","n",i+1),t);
- if(edit&&!$("q").value){const x=E("button","quiet","✕");x.setAttribute("aria-label","Quitar "+s.t);x.onclick=e=>{e.stopPropagation();set().items.splice(i,1);save();drawList()};li.append(x,E("span","grip","☰"))}
+ if(edit&&!$("q").value){const x=E("button","quiet","✕");x.setAttribute("aria-label","Quitar "+s.t);x.onclick=e=>{e.stopPropagation();set().items.splice(i,1);save();drawList()};if(az())li.append(x);else li.append(x,E("span","grip","☰"))}
  else li.append(E("span","pos",k?Nord.label(k).replace("Escena ",""):"—"));return li}
 /* Letras que faltan: filtro de la lista, búsqueda en internet con título y artista, y pegar lo copiado.
    Sin letra = vacía o solo con acordes (menos de 6 líneas con tres palabras seguidas en minúscula) */
@@ -408,15 +408,19 @@ function lyTail(s){const d=E("div","lyb lyt"),B=(t,f)=>{const b=E("button",0,t);
 function lyBar(s){const d=E("div","lyb"),B=(c,t,f)=>{const b=E("button",c,t);b.onclick=f;d.append(b)};B("pri","Buscar letra con acordes",()=>lyFind(s.t,s.a));B(0,"Pegar lo copiado",()=>lyPaste(s.id));if((s.txt||"").trim())B(0,"Pegar lo copiado al final",()=>lyEnd(s.id));if(noL)B(0,"Pegar y pasar a la siguiente",()=>lyPaste(s.id,1));return d}
 function drawList(){const q=nz($("q").value.trim());let r;
  if(q)r=Object.values(D.songs).filter(s=>nz(s.t+" "+s.a).includes(q)&&(!noL||lyNo(s))).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,80).map((s,i)=>row(s.id,null,i));
- else r=set().items.map((x,i)=>row(x.id,x.k,i));
+ else r=ord().map((i,n)=>{const x=set().items[i],l=row(x.id,x.k,i);if(l&&az())l.firstChild.textContent=n+1;return l});
  if(!q){const f=r.filter(l=>l&&lyNo(D.songs[l.dataset.id]));$("bNoL").textContent=noL?"Ver todas":"Sin letra ("+new Set(f.map(l=>l.dataset.id)).size+")";if(noL&&!edit)r=f.length?f:[E("li","bk","Aquí no falta ninguna letra")]}
  $("bNoL").classList.toggle("on",noL);$("bNoL").setAttribute("aria-pressed",noL);
  if(!q&&set().id==="@"){let b="";r=r.flatMap(l=>{if(!l)return[];if(!l.dataset.k)return[l];const n=l.dataset.k.split(":")[1];if(n===b)return[l];b=n;return[E("li","bk","Banco "+BL(+n)),l]})}
  $("items").replaceChildren(...r.filter(Boolean));drawSets();$("bEdit").textContent=edit?"Listo":"Ordenar";mark()}
+/* los setlists de jam, en orden alfabético: solo cambia la vista, lo guardado se queda como está */
+const az=()=>{const t=set();return !t.v&&/jam/i.test(t.name)};
+const tit=x=>x?D.songs[x.id]?D.songs[x.id].t:x.k?(partsOf(x.k)||{}).n||Nord.label(x.k):"":"";
+const ord=()=>{const it=set().items,o=it.map((_,i)=>i);if(az()){const k=o.map(i=>tit(it[i]).replace(/^[^\p{L}\p{N}]+/u,""));o.sort((a,b)=>k[a].localeCompare(k[b],"es",{sensitivity:"base"}))}return o};
 let idx=-1;
 function mark(scroll){const lis=[...$("items").children];const q=$("q").value.trim();
  lis.forEach(l=>l.classList.toggle("on",q?l.dataset.id===cur:!(curKey&&!cur)&&+l.dataset.i===idx));if(scroll){const o=lis.find(l=>l.classList.contains("on"));o&&o.scrollIntoView({block:"nearest"})}
- const it=set().items,nm=i=>it[i]?D.songs[it[i].id]?D.songs[it[i].id].t:it[i].k?(partsOf(it[i].k)||{}).n||Nord.label(it[i].k):"":"";$("bPrev").replaceChildren(E("span",0,nm(idx-1)||"Anterior"));$("bPrev").disabled=idx<1;$("bNext").replaceChildren(E("span",0,nm(idx+1)||(it.length?"Fin del set":"Siguiente")));$("bNext").disabled=!nm(idx+1)}
+ const it=set().items,o=ord(),p=o.indexOf(idx),nm=i=>tit(it[i]),prev=p>0?nm(o[p-1]):"",next=nm(o[p+1]);$("bPrev").replaceChildren(E("span",0,prev||"Anterior"));$("bPrev").disabled=p<1;$("bNext").replaceChildren(E("span",0,next||(it.length?"Fin del set":"Siguiente")));$("bNext").disabled=!next}
 /* ---------- Pads 13 a 16 y zonas sueltas ---------- */
 const SXNO="Este navegador no deja cambiar los sonidos (SysEx). Prueba en Ajustes, Probar los pads. El cambio de escena sí funciona.";
 let sxErr="",sxT=null;
@@ -722,7 +726,7 @@ function drawBt(){const b=ed.bt,d=$("sBt"),r=E("div","rowb"),l=E("button",0,b?"C
 function open(id,key,i,send){const s=D.songs[id];if(!s)return;cur=id;curKey=key||s.links[0]||null;curPart=-1;if(i!=null)idx=i;$("list").classList.remove("open");
  if(send&&curKey&&canSend()){link.go(curKey);nordNow=curKey}
  drawSong();track();mark(true)}
-const step=d=>{const it=set().items,n=idx+d;if(it[n])open(D.songs[it[n].id]?it[n].id:pickId(it[n].k),it[n].k,n,true)};
+const step=d=>{const it=set().items,o=ord(),n=o[o.indexOf(idx)+d];if(it[n])open(D.songs[it[n].id]?it[n].id:pickId(it[n].k),it[n].k,n,true)};
 const pickId=k=>{const x=k&&songKeys().find(x=>x.k===k);return x&&x.id||(k?ghost(k):"")};
 function fromNord(key){nordNow=key;const done=()=>{},part=0,k="s",name=(D.nord.s[key.slice(2)]||{}).n;
  if($("dSounds").open)drawSounds();if($("dSong").open)return;
