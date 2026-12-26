@@ -241,7 +241,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 32)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 33)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -820,7 +820,7 @@ $("pQ").oninput=drawSounds;$("bSounds").onclick=()=>{sSel=null;$("pQ").value="";
 function drawSubs(){const L=ed.links.flatMap(k=>[0,1,2,3,4].filter(i=>subOf(k,i)).map(i=>[k,i,subOf(k,i)]));$("sSubs").replaceChildren(...(L.length?[E("h3",0,"Sonidos sustituidos"),E("p",0,"El cambio está solo en la app. Si guardas la Song con el sonido nuevo en el propio Nord, pulsa Ya está en el Nord."),
  ...L.map(([k,i,o])=>{const d=E("div","link"),r=E("div","rowb"),a=E("button",0,"Volver al original"),b=E("button",0,"Ya está en el Nord");a.onclick=()=>{setSub(k,i,null);drawSubs();drawParts()};
   b.onclick=()=>{const x=D.nord.s[k.slice(2)]=D.nord.s[k.slice(2)]||{n:"",p:["","","","",""]};x.p[i]=progN(o);setSub(k,i,null);drawSubs();drawParts()};r.append(a,b);d.append(E("span",0,Nord.label(k)+", parte "+(i+1)+": "+progN(o)+" en lugar de "+origN(k,i)),r);return d})]:[]))}
-function drawLib(){const q=nz($("aQ").value.trim()),inn=new Set(set().items.map(x=>x.id));$("lib").replaceChildren(...Object.values(D.songs).filter(s=>!q||nz(s.t+" "+s.a).includes(q)).sort((a,b)=>a.t.localeCompare(b.t)).slice(0,120).map(s=>{const b=E("button");b.append(E("small",0,inn.has(s.id)?"ya está":s.links[0]?Nord.label(s.links[0]):"sin enlace"),s.t);if(inn.has(s.id))b.className="dentro";b.onclick=()=>{set().items.push({id:s.id});save();drawList();drawLib();toast(s.t+" añadida")};return b}))}
+function drawLib(){const q=nz($("aQ").value.trim()),inn=new Set(set().items.map(x=>x.id));$("lib").replaceChildren(...Object.values(D.songs).filter(s=>!q||nz(s.t+" "+s.a).includes(q)).sort((a,b)=>a.t.localeCompare(b.t)).map(s=>{const b=E("button");b.append(E("small",0,inn.has(s.id)?"ya está":s.links[0]?Nord.label(s.links[0]):"sin enlace"),s.t);if(inn.has(s.id))b.className="dentro";b.onclick=()=>{set().items.push({id:s.id});save();drawList();drawLib();toast(s.t+" añadida")};return b}))}
 $("bAdd").onclick=()=>{$("aQ").value="";drawLib();$("dAdd").showModal()};$("aQ").oninput=drawLib;$("aNew").onclick=()=>{$("dAdd").close();editSong()};
 $("bSong").onclick=()=>editSong(cur);
 /* pasar a Setlist Fantom: guarda, para el audio y suelta el MIDI antes de irse. Al volver con "atrás" se recarga para conectar de nuevo */
