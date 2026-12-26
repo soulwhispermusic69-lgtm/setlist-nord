@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 41)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 42)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -433,7 +433,7 @@ const padNames=X=>X.pd.map(q=>[...new Set(q.map(n=>(X.z[n-1]||"").replace(/ \+ .
 const zOn=()=>link.k===curKey?link.on:null;
 /* pad encendido: el último tocado, o el que coincide con las zonas que suenan */
 const padNow=X=>{const o=zOn();if(!o)return-1;const s=o.map((x,i)=>x?i+1:0).filter(Boolean).join(),eq=q=>q.length&&[...q].sort((a,b)=>a-b).join()===s;return link.pad>=0&&eq(X.pd[link.pad])?link.pad:X.pd.findIndex(eq)};
-function setZones(on,pad,cz){zT=Date.now();if(canSend()){const k=curKey,go=()=>{if(curKey!==k)return;if(nordNow!==k){link.go(k);nordNow=k}link.zones(k,on,pad,cz);drawParts();if($("dSounds").open)drawSounds()};if(sxA)return go();toast("Falta el permiso de MIDI con SysEx. Acéptalo si sale un aviso.");sxAsk().then(go);return}else{link.fresh();link.k=curKey;link.on=on;link.pad=pad}drawParts()}
+function setZones(on,pad,cz){zT=Date.now();if(canSend()){const k=curKey,go=()=>{if(curKey!==k)return;if(nordNow!==k){link.go(k);nordNow=k}link.zones(k,on,pad,cz);drawParts();if($("dSounds").open)drawSounds()};if(sxA)return go();const w=setTimeout(noPerm,1500);sxAsk().then(ok=>{clearTimeout(w);go();if(!ok)setTimeout(noPerm,700)});return}else{link.fresh();link.k=curKey;link.on=on;link.pad=pad}drawParts()}
 const setPad=i=>{const q=partsOf(curKey).pd[i];setZones(Array.from({length:16},(_,n)=>q.includes(n+1)),i)};
 /* Guardar: qué zonas quedan encendidas en cada escena. Se apunta en este aparato (no en el Fantom) y se pone al volver a la escena desde la app */
 const zKept=k=>(D.cfg.zs||{})[k]||null;
@@ -466,6 +466,9 @@ function zPicker(q){const k=curKey,G=$("sgrid"),X=partsOf(k)||{},z=X.z||[],cance
  G.classList.remove("zz");m.append(E("button","on","Zona "+(zZona+1)+": "+(z[zZona]||"vacía")),cancel);if(((D.cfg.zt||{})[k]||{})[zZona]){const o=E("button","","Volver al original");o.onclick=zOrig;m.append(o)}
  const row=(t,s)=>{const b=E("button");b.append(E("span",0,t[0]),E("small",0,s));b.onclick=()=>zPut(t);return b},f=a=>a.filter(t=>!q||nz(t[0]).includes(q)),J=f(zBib().j),F=q?f(zBib().f):[];
  G.replaceChildren(m,zTit("De tus escenas C1-C16"),...J.map(t=>row(t,"C"+t[4])),zTit(q?"De fábrica"+(F.length>80?" (80 de "+F.length+": escribe más)":""):"Para buscar en los de fábrica, escribe arriba en el buscador."),...F.slice(0,80).map(t=>row(t,"fábrica")))}
+const noPerm=()=>toast("Falta el permiso de MIDI para cambiar sonidos. Toca Dar permiso y acepta el aviso.","Dar permiso",()=>sxAsk().then(ok=>toast(ok?"Permiso dado":"Sigue sin permiso. Cierra MIDIWeb del todo, ábrelo y acepta el aviso")));
+/* se pide con el primer toque, para que no falte a media canción */
+let sxT0=0;addEventListener("pointerdown",()=>{if(acc&&mob()&&!sxA&&Date.now()-sxT0>30000&&live(acc.outputs).length){sxT0=Date.now();sxAsk()}},true);
 /* las 16 zonas en 4x4. add = Sumar */
 function z16(X,add){const o=zOn()||[],z=X.z||[];return Array.from({length:16},(_,i)=>{const t=z[i];if(!t){const e=E("div","no");e.append(E("small",0,"Zona "+(i+1)));return e}const b=E("button",o[i]?"on":"");b.append(E("small",0,"Zona "+(i+1)),E("span",0,t));
  b.onclick=()=>{setZones(Array.from({length:16},(_,j)=>j===i?(add===1?!o[j]:true):add===1?!!o[j]:false),-1,add===1?-1:i);if($("dSounds").open)drawSounds()};return b})}
