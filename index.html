@@ -241,7 +241,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 28)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 29)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -1124,7 +1124,7 @@ document.getElementById("items").addEventListener("click",e=>{const li=e.target.
 document.getElementById("bClose").addEventListener("click",fin);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")fin()});
 /* tocar fuera lo cierra */
-document.addEventListener("pointerdown",e=>{if(L.classList.contains("busca")&&!e.target.closest("dialog")){const r=L.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopPropagation();fin();addEventListener("click",c=>{c.preventDefault();c.stopPropagation()},{capture:true,once:true})}}},true);
+document.addEventListener("pointerdown",e=>{if((L.classList.contains("busca")||L.classList.contains("open")&&getComputedStyle(L).position==="fixed")&&!e.target.closest("dialog")){const r=L.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopPropagation();fin();L.classList.remove("open");addEventListener("click",c=>{c.preventDefault();c.stopPropagation()},{capture:true,once:true})}}},true);
 })();
 </script>
 <style>
@@ -1132,6 +1132,17 @@ document.addEventListener("pointerdown",e=>{if(L.classList.contains("busca")&&!e
 .atr button{min-width:56px;min-height:44px;font-size:24px;font-weight:700;padding:0 10px;line-height:1}
 .atr button.v{font-size:16px;min-width:124px}.atr button.v.on{background:var(--red);border-color:var(--red);color:#fff}
 .trs{display:flex;gap:6px}.trs input{flex:1;min-width:0;text-align:center}.trs button{min-width:52px;font-size:22px}
+</style>
+<style>
+@media (max-width:820px),(orientation:portrait){
+ #list.open{position:fixed;inset:auto;left:10vw;width:80vw;top:calc(var(--vvt,0px) + var(--vvh,100dvh)*.1);height:calc(var(--vvh,100dvh)*.8);z-index:40;transform:none;transition:none;border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:0;box-shadow:0 0 0 100vmax #000c}
+ #list.open #q{font-size:22px;min-height:52px}
+ #list.open #items li{min-height:60px}
+ #list.open #items .t b{font-size:21px;white-space:normal}
+ #list.open #items .t small{font-size:15px}
+}
+@media (max-width:600px){#list.open{left:3vw;width:94vw}}
+@media (max-height:520px){#list.open{top:var(--vvt,0px);height:var(--vvh,100dvh)}}
 </style>
 </body>
 </html>
