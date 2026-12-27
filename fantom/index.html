@@ -243,7 +243,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 46)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 47)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -768,6 +768,7 @@ function drawBt(){const b=ed.bt,d=$("sBt"),r=E("div","rowb"),l=E("button",0,b?"C
 /* ---------- Elegir canción ---------- */
 function open(id,key,i,send){const s=D.songs[id];if(!s)return;cur=id;curKey=key||s.links[0]||null;curPart=-1;if(i!=null)idx=i;$("list").classList.remove("open");
  if(send&&curKey&&canSend()){link.go(curKey);nordNow=curKey;zRecall(curKey)}
+ else if(send&&!curKey&&canSend()){link.go("s:2:0");nordNow="s:2:0";toast("Sin escena: Fantom en C001 Set Kowalski")}
  drawSong();track();mark(true)}
 const step=d=>{const it=set().items,o=ord(),n=o[o.indexOf(idx)+d];if(it[n])open(D.songs[it[n].id]?it[n].id:pickId(it[n].k),it[n].k,n,true)};
 const pickId=k=>{const x=k&&songKeys().find(x=>x.k===k);return x&&x.id||(k?ghost(k):"")};
