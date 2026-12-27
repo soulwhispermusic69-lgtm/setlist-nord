@@ -66,7 +66,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #pb .snd{background:var(--raise);border:1px solid var(--line);border-radius:10px}#pb.many{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}#pb .snd{min-height:64px;padding:6px 8px;text-align:left;line-height:1.15;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #pb .snd em{font-style:normal;font:700 13px var(--num);color:var(--dim)}
 #pb .snd span{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pb.pads{grid-template-columns:repeat(4,minmax(0,1fr))}#pb.pads .snd{justify-content:flex-start}#pb.pads .snd span{font-size:13px;white-space:nowrap;display:block;max-width:100%}#pb .snd.on{background:var(--red);border-color:var(--red);color:#fff}#pb .snd.on em{color:#fff}#sgrid .zm{grid-column:1/-1;display:flex;gap:8px}#sgrid .zm button{flex:1}
+#pb.pads{grid-template-columns:repeat(4,minmax(0,1fr))}#pb.pads .snd{justify-content:flex-start}#pb.pads .snd span{font-size:13px;white-space:nowrap;display:block;max-width:100%}#pb .snd.on{background:var(--red);border-color:var(--red);color:#fff}#pb .snd.on em{color:#fff}#sgrid .zm{grid-column:1/-1;display:flex;gap:8px}#sgrid .zm.zfix{position:sticky;top:0;z-index:3;flex-wrap:wrap;background:var(--bg);padding:6px 0}#sgrid .zm .zok{flex:1 0 100%;min-height:54px;font-size:18px;font-weight:700;background:var(--ok);border-color:var(--ok);color:#10200f}#sgrid .zm .zok:disabled{background:none;border-color:var(--line);color:var(--dim);font-weight:400;font-size:15px}#dSounds #pQ.zq{flex:1 1 100%!important;order:3;border:2px solid var(--ok);font-size:19px;min-height:48px}#dSounds .dh{flex-wrap:wrap}#sgrid .zm button{flex:1}
 #pb.many .snd{min-height:46px;padding:3px 7px}#pb.many .snd span{font-size:12px}
 #trk{display:none;gap:10px;align-items:center;min-width:0}#trk.on{display:flex}
 #trk button{min-width:52px;flex:none}#tPlay{font-size:18px}
@@ -244,7 +244,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 51)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 52)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -458,18 +458,27 @@ let zTon=null,zZona=-1,zLib=null;
 const zBib=()=>zLib||(zLib=JSON.parse($("tonos").textContent));
 const zSend=(i,t)=>{try{[[0xB0|i,0,t[1]],[0xB0|i,32,t[2]],[0xC0|i,t[3]]].forEach(x=>link.h.send(x))}catch(e){link.h.fail(e)}};
 function zTones(k){const T=(D.cfg.zt||{})[k];if(!T||!canSend())return;setTimeout(()=>{if(curKey===k&&nordNow===k)Object.entries(T).forEach(([i,t])=>zSend(+i,t))},600)}
-function zPut(t){const k=curKey,i=zZona;zTon=null;const A=D.cfg.zt=D.cfg.zt||{};A[k]={...A[k],[i]:t.slice(0,4)};const N=(D.cfg.zn||{})[k];if(N)delete N[i];save();
- if(canSend()){if(nordNow!==k){link.go(k);nordNow=k;zRecall(k)}else zSend(i,t);if(sxA)setTimeout(()=>{if(curKey===k)link.h.send(Sx.zone(i,true))},700);toast("Zona "+(i+1)+": "+t[0]+((rawOf(k)||{}).jam?". No le des a WRITE en las C1-C16":""))}else toast("Apuntado. El Fantom no está conectado");$("pQ").value="";drawParts();drawSounds()}
-function zOrig(){const k=curKey,i=zZona,A=(D.cfg.zt||{})[k];zTon=null;if(A){delete A[i];if(!Object.keys(A).length)delete D.cfg.zt[k]}save();if(canSend()){link.go(k);nordNow=k;zRecall(k)}drawParts();drawSounds()}
+let zTry=null;
+function zHear(t){const k=curKey,i=zZona;if(!zTry||zTry.k!==k||zTry.i!==i)zTry={k,i,on:link.on&&link.k===k?[...link.on]:null,pad:link.pad};zTry.t=t;
+ if(!canSend())return toast("El Fantom no está conectado: no se puede escuchar");const x=zTry,go=()=>{if(zTry!==x||x.t!==t||curKey!==k)return;zSend(i,t);if(sxA){link.h.send(Sx.zone(i,true));link.h.send(Sx.cur(i))}};
+ if(nordNow!==k){link.go(k);nordNow=k;zRecall(k);setTimeout(go,900)}else if(sxA)go();else sxAsk().then(go)}
+/* salir sin asignar: vuelve lo que había (sonido guardado o el de la escena) y las zonas que estaban puestas */
+function zDrop(){const x=zTry;zTry=null;if(!x||curKey!==x.k||!canSend())return;const prev=((D.cfg.zt||{})[x.k]||{})[x.i],s=zKept(x.k),on=x.on||(s&&Array.from({length:16},(_,j)=>s.on[j]==="1"));
+ if(prev&&nordNow===x.k)zSend(x.i,prev);else{link.go(x.k);nordNow=x.k;zTones(x.k)}if(on&&on.some(Boolean))setZones(on,x.pad??-1,-1)}
+function zPut(t){const k=curKey,i=zZona;zTry=null;zTon=null;const A=D.cfg.zt=D.cfg.zt||{};A[k]={...A[k],[i]:t.slice(0,4)};const N=(D.cfg.zn||{})[k];if(N)delete N[i];save();
+ if(canSend()){const sel=()=>{if(curKey!==k||!sxA)return;link.h.send(Sx.zone(i,true));link.h.send(Sx.cur(i))};if(nordNow!==k){link.go(k);nordNow=k;zRecall(k);setTimeout(sel,900)}else{zSend(i,t);sel()}toast("Guardado. Zona "+(i+1)+": "+t[0]+((rawOf(k)||{}).jam?". No le des a WRITE en las C1-C16":""))}else toast("Apuntado. El Fantom no está conectado");$("pQ").value="";drawParts();drawSounds()}
+$("dSounds").addEventListener("close",()=>{zDrop();zTon=null});
+function zOrig(){const k=curKey,i=zZona,A=(D.cfg.zt||{})[k];zTry=null;zTon=null;if(A){delete A[i];if(!Object.keys(A).length)delete D.cfg.zt[k]}save();if(canSend()){link.go(k);nordNow=k;zRecall(k)}drawParts();drawSounds()}
 function zTit(t){const e=E("p",0,t);e.style.gridColumn="1/-1";return e}
 let zCat=-1,zMax=300,zQ="";
-function zPicker(q){const k=curKey,G=$("sgrid"),X=partsOf(k)||{},z=X.z||[],cancel=E("button","","Cancelar"),m=E("div","zm");cancel.onclick=()=>{zTon=null;$("pQ").value="";drawSounds()};
- if(zZona<0){G.classList.add("zz");const t=E("button","on","Toca la zona que quieres cambiar");m.append(t,cancel);G.replaceChildren(m,...Array.from({length:16},(_,i)=>{const b=E("button");b.disabled=i===15;b.append(E("small",0,"Zona "+(i+1)),E("span",0,z[i]||(i===15?"(no se puede)":"")));b.onclick=()=>{zZona=i;zCat=-1;$("pQ").value="";drawSounds();G.scrollTop=0};return b}));return}
+function zPicker(q){const k=curKey,G=$("sgrid"),X=partsOf(k)||{},z=X.z||[],cancel=E("button","","Cancelar"),m=E("div","zm");cancel.onclick=()=>{zDrop();zTon=null;$("pQ").value="";drawSounds()};
+ if(zZona<0){G.classList.add("zz");const t=E("button","on","Toca la zona que quieres cambiar");m.append(t,cancel);G.replaceChildren(m,...Array.from({length:16},(_,i)=>{const b=E("button");b.disabled=i===15;b.append(E("small",0,"Zona "+(i+1)),E("span",0,z[i]||(i===15?"(no se puede)":"")));b.onclick=()=>{zTry=null;zZona=i;zCat=-1;$("pQ").value="";drawSounds();G.scrollTop=0};return b}));return}
  G.classList.remove("zz");m.append(E("button","on","Zona "+(zZona+1)+": "+(z[zZona]||"vacía")),cancel);if(((D.cfg.zt||{})[k]||{})[zZona]){const o=E("button","","Volver al original");o.onclick=zOrig;m.append(o)}
+ m.className="zm zfix";const tr=zTry&&zTry.k===k&&zTry.i===zZona?zTry.t:null,ok=E("button","zok",tr?"✓ Asignar y guardar: "+tr[0]:"Toca un sonido para escucharlo");ok.disabled=!tr;ok.onclick=()=>zPut(tr);m.prepend(ok)
  if(q!==zQ){zQ=q;zMax=300}
  const B=zBib(),c=E("div","zm");c.style.flexWrap="wrap";
  [[-1,"C1-C16"],[-2,"Todos"],...B.g.map((t,i)=>[i,t])].forEach(([i,t])=>{const b=E("button",zCat===i?"on":"",t);b.style.flex="1 0 22%";b.onclick=()=>{zCat=i;zMax=300;drawSounds();G.scrollTop=0};c.append(b)});
- const row=(t,s)=>{const b=E("button");b.append(E("span",0,t[0]),E("small",0,s));b.onclick=()=>zPut(t);return b},f=a=>a.filter(t=>(!q||nz(t[0]).includes(q))&&(zCat<0||t[4]===zCat));
+ const row=(t,s)=>{const b=E("button",tr&&String(tr.slice(0,4))===String(t.slice(0,4))?"on":"");b.append(E("span",0,t[0]),E("small",0,s));b.onclick=()=>{zHear(t);const y=G.scrollTop;drawSounds();G.scrollTop=y};return b},f=a=>a.filter(t=>(!q||nz(t[0]).includes(q))&&(zCat<0||t[4]===zCat));
  /* sin texto y en C1-C16: las de JAM. Escribiendo desde ahí se busca en todo */
  const all=zCat!==-1||q,L=[...(zCat===-1?B.j.filter(t=>!q||nz(t[0]).includes(q)).map(t=>[t,"C"+t[4]]):[]),...(all?[...f(B.u).map(t=>[t,"tuyo"]),...f(B.f).map(t=>[t,"fábrica"])]:[])];
  const more=[];if(L.length>zMax){const b=E("button","on","Ver más (quedan "+(L.length-zMax)+")");b.style.gridColumn="1/-1";b.onclick=()=>{zMax+=300;drawSounds()};more.push(b)}
@@ -906,7 +915,7 @@ $("sDel").onclick=e=>sure(e.target,()=>{delete D.songs[ed.id];DB.aDel(ed.id).cat
 const CATS=[[21,"Grand"],[22,"Upright"],[23,"EPiano 1"],[24,"EPiano 2"],[27,"Clavinet"],[28,"Harpsi"],[7,"Organ"],[12,"Synth"],[6,"Lead"],[8,"Pad"],[30,"Arpeggio"],[11,"String"],[2,"Wind"],[1,"Bass"],[10,"Pluck"],[0,"Acoustic"],[13,"Vocal"],[4,"Fantasy"],[5,"FX"],[14,"User"]];
 let sCat=null,sSel=null;
 const catOf=x=>{const c=(D.nord.c||{})[x];return CATS.some(y=>y[0]===c)?c:-1};
-function drawSounds(){const q=nz($("pQ").value.trim()),P=Object.entries(D.nord.p),S=Object.entries(D.nord.s),n={};P.forEach(([x])=>{const c="c"+catOf(x);n[c]=(n[c]||0)+1});S.forEach(([x])=>{const c="s"+x.split(":")[0];n[c]=(n[c]||0)+1});
+function drawSounds(){const busca=!!(zTon&&zTon===curKey&&zZona>=0);$("pQ").placeholder=busca?"🔍 Escribe el nombre del sonido":"Buscar sonido o canción";$("pQ").classList.toggle("zq",busca);const q=nz($("pQ").value.trim()),P=Object.entries(D.nord.p),S=Object.entries(D.nord.s),n={};P.forEach(([x])=>{const c="c"+catOf(x);n[c]=(n[c]||0)+1});S.forEach(([x])=>{const c="s"+x.split(":")[0];n[c]=(n[c]||0)+1});
  const A=[...CATS,[-1,"Sin categoría"]].map(([c,t])=>["c"+c,t]).filter(x=>n[x[0]]),B=[..."ABCD"].map((l,i)=>["s"+i,"Banco "+l]).filter(x=>n[x[0]]);const Z=zon(partsOf(curKey));if(Z.length)n.z=Z.length;if(!n[sCat])sCat=(A[0]||B[0]||[])[0];
  const bt=([c,t])=>{const b=E("button",!q&&c===sCat?"on":"");b.append(E("span",0,t),E("small",0,n[c]));b.onclick=()=>{sCat=c;$("pQ").value="";drawSounds();$("sgrid").scrollTop=0};return b};
  const top=$("scat").scrollTop;$("scat").replaceChildren(...(Z.length?[bt(["z","Esta escena"])]:[]),...A.map(bt),...(B.length?[E("h3",0,"Escenas"),...B.map(bt)]:[]));$("scat").scrollTop=top;
