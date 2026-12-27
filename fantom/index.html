@@ -132,6 +132,7 @@ dialog::backdrop{background:#000a}
 #vw{display:flex;flex:none}#vw[hidden]{display:none}#vw button{min-width:0;padding:0 12px}#vw button:first-child{border-radius:10px 0 0 10px}#vw button:last-child{border-radius:0 10px 10px 0;border-left:0}#vw button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #text.pdf,.read #text.pdf{padding:0 0 24px;overflow-x:auto}#text.pdf .pg{background:#fff;margin:0 auto 8px;position:relative;overflow:hidden}#text.pdf .pg canvas{display:block;width:100%;height:100%}#text.pdf .empty{padding:18px 22px}
 #text.pdf{touch-action:pan-x pan-y;overscroll-behavior:contain}#text.pdf.multi,.read #text.pdf.multi{padding-left:56px}
+#bC1{grid-area:text;align-self:center;justify-self:end;z-index:2;margin-right:8px;width:62px;height:62px;border-radius:50%;padding:0;font:700 22px var(--num);border:2px solid var(--chord);color:var(--chord);background:var(--bg)}#bC1:active{background:var(--chord);color:var(--bg)}
 #pNav{grid-area:text;align-self:center;justify-self:start;z-index:2;margin-left:6px;display:grid;gap:8px;justify-items:center}#pNav[hidden]{display:none}#pNav button{width:44px;min-height:60px;padding:0;font-size:17px}#pNav button:disabled{color:var(--line)}#pNav span{font:13px var(--num);color:var(--ink);background:var(--bg);border-radius:6px;padding:2px 4px}
 #bAud[hidden]{display:none}
 .read #vw button{min-width:44px;padding:0 10px;font-size:14px}.read #vw button:not(.on){background:transparent;color:var(--dim)}
@@ -193,6 +194,7 @@ dialog::backdrop{background:#000a}
   <button id="bRead" aria-pressed="false">Live</button><button id="bSong" aria-label="Editar canción">Editar</button><button id="bCfg" aria-label="Ajustes">Ajustes</button>
  </header>
  <main id="text"></main>
+ <button id="bC1" aria-label="Poner el Fantom en la escena C001">C1</button>
  <div id="pNav" role="group" aria-label="Páginas del PDF" hidden><button id="pgUp" aria-label="Página anterior">▲</button><span id="pgN"></span><button id="pgDn" aria-label="Página siguiente">▼</button></div>
  <footer id="parts">
   <div id="pb"></div>
@@ -244,7 +246,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 52)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 53)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -434,7 +436,7 @@ const padNames=X=>X.pd.map(q=>[...new Set(q.map(n=>(X.z[n-1]||"").replace(/ \+ .
 const zOn=()=>link.k===curKey?link.on:null;
 /* pad encendido: el último tocado, o el que coincide con las zonas que suenan */
 const padNow=X=>{const o=zOn();if(!o)return-1;const s=o.map((x,i)=>x?i+1:0).filter(Boolean).join(),eq=q=>q.length&&[...q].sort((a,b)=>a-b).join()===s;return link.pad>=0&&eq(X.pd[link.pad])?link.pad:X.pd.findIndex(eq)};
-function setZones(on,pad,cz){zT=Date.now();if(canSend()){const k=curKey,go=()=>{if(curKey!==k)return;if(nordNow!==k){link.go(k);nordNow=k}link.zones(k,on,pad,cz);drawParts();if($("dSounds").open)drawSounds()};if(sxA)return go();const w=setTimeout(noPerm,1500);sxAsk().then(ok=>{clearTimeout(w);go();if(!ok)setTimeout(noPerm,700)});return}else{link.fresh();link.k=curKey;link.on=on;link.pad=pad}drawParts()}
+function setZones(on,pad,cz){zT=Date.now();if(canSend()){const k=curKey,go=()=>{if(curKey!==k)return;if(nordNow!==k){link.go(k);nordNow=k;zTones(k)}link.zones(k,on,pad,cz);drawParts();if($("dSounds").open)drawSounds()};if(sxA)return go();const w=setTimeout(noPerm,1500);sxAsk().then(ok=>{clearTimeout(w);go();if(!ok)setTimeout(noPerm,700)});return}else{link.fresh();link.k=curKey;link.on=on;link.pad=pad}drawParts()}
 /*v51*/const setPad=i=>{const q=partsOf(curKey).pd[i];setZones(Array.from({length:16},(_,n)=>q.includes(n+1)),i,q.length?Math.min(...q)-1:-1)};
 /* Guardar: qué zonas quedan encendidas en cada escena. Se apunta en este aparato (no en el Fantom) y se pone al volver a la escena desde la app */
 const zKept=k=>(D.cfg.zs||{})[k]||null;
@@ -928,7 +930,9 @@ function drawSounds(){const busca=!!(zTon&&zTon===curKey&&zZona>=0);$("pQ").plac
  let a=[...P.map(([x,v])=>["p:"+x,v.trim()]),...S.map(([x,v])=>["s:"+x,v.n])];a=q?a.map(x=>nz(x[1]).includes(q)?x:[x[0],x[1],(sonid(D.nord.s[x[0].slice(2)]).find(y=>nz(y[1]).includes(q))||[])[1]]).filter(x=>x[2]||nz(x[1]).includes(q)):sCat?a.filter(([k])=>sCat[0]==="c"?k[0]==="p"&&catOf(k.slice(2))===+sCat.slice(1):k[0]==="s"&&k.split(":")[1]===sCat.slice(1)):[];
  a.sort((x,y)=>x[0][0]==="p"||y[0][0]==="p"?x[0][0].localeCompare(y[0][0])||x[1].localeCompare(y[1]):Nord.split(x[0]).b-Nord.split(y[0]).b||Nord.split(x[0]).n-Nord.split(y[0]).n);
  const now=sSel||nordNow;$("sgrid").replaceChildren(...(a.length?a.map(([key,t,z])=>{const b=E("button",key===now?"on":"");b.append(E("small",0,Nord.label(key)),t);if(z)b.append(E("small",0,z));b.onclick=()=>{sSel=key;if(canSend()){link.go(key);fromNord(key);zRecall(key)}drawSounds()};return b}):[E("p",0,"No hay sonidos aquí.")]));}
-$("pQ").oninput=drawSounds;$("bSounds").onclick=()=>{sSel=null;zPick=null;zRen=null;zTon=null;$("pQ").value="";if(curKey)sCat=zon(partsOf(curKey)).length?"z":"s"+curKey.split(":")[1];if(sCat==="z"&&mo&&sxA&&nordNow===curKey){const k=curKey;link.ask(k,g=>{if(g&&curKey===k){drawParts();if($("dSounds").open)drawSounds()}})}drawSounds();$("dSounds").showModal();document.activeElement===$("pQ")&&$("pQ").blur();const o=$("scat").querySelector(".on");o&&o.scrollIntoView({block:"nearest"})};
+$("pQ").oninput=drawSounds;
+$("bC1").onclick=()=>{if(!canSend())return;link.go("s:2:0");nordNow="s:2:0";toast("Fantom en C001 Set Kowalski")};
+$("bSounds").onclick=()=>{sSel=null;zPick=null;zRen=null;zTon=null;$("pQ").value="";if(curKey)sCat=zon(partsOf(curKey)).length?"z":"s"+curKey.split(":")[1];if(sCat==="z"&&mo&&sxA&&nordNow===curKey){const k=curKey;link.ask(k,g=>{if(g&&curKey===k){drawParts();if($("dSounds").open)drawSounds()}})}drawSounds();$("dSounds").showModal();document.activeElement===$("pQ")&&$("pQ").blur();const o=$("scat").querySelector(".on");o&&o.scrollIntoView({block:"nearest"})};
 /* canción que ya está en el setlist: amarilla y con Quitar. Solo la saca de la lista, no la borra */
 function qDentro(s){const d=E("div","dentro"),n=E("span"),q=E("button","","Quitar");n.append(E("small",0,"ya está"),s.t);q.setAttribute("aria-label","Quitar "+s.t);
  q.onclick=()=>{const L=set(),was=L.items.map((x,i)=>[i,x]).filter(a=>a[1].id===s.id);L.items=L.items.filter(x=>x.id!==s.id);save();drawList();drawLib();toast(s.t+" quitada","Deshacer",()=>{was.forEach(([i,x])=>L.items.splice(i,0,x));save();drawList();drawLib()})};d.append(n,q);return d}
