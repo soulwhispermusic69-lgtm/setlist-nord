@@ -42,7 +42,8 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 #listbot button{flex:1;padding:0 6px;font-size:14px}
 #head{grid-area:head;display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
 #head .ti{flex:1;min-width:0}
-#title{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title{font-size:31px;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:601px) and (min-height:481px){body:not(.read) #title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.08}}
 #meta{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #meta b{color:var(--chord);font-weight:600}
 #ntr{display:grid;justify-items:center;line-height:1;padding:5px 12px 6px;border-radius:10px;flex:none;color:var(--dim)}#ntr[hidden]{display:none}
@@ -121,7 +122,7 @@ dialog::backdrop{background:#000a}
 @media (max-width:600px){
  #list{width:100vw}
  #sbox{grid-template-columns:118px minmax(0,1fr)}#scat{padding:6px}#scat button{padding:0 8px;font-size:14px}#scat h3{margin-left:8px}#sbox>#sgrid{padding:8px;grid-template-columns:minmax(0,1fr)}#sput{padding:8px}#sputb{gap:5px}#sputb button{padding:4px 5px;font-size:11px;min-height:58px}
- #ntr{padding:4px 8px}#ntr b{font-size:20px}#title{font-size:19px}#led span{display:none}#head{padding:8px 10px}#text{padding:14px 14px 45vh}
+ #ntr{padding:4px 8px}#ntr b{font-size:20px}#title{font-size:21px}#led span{display:none}#head{padding:8px 10px}#text{padding:14px 14px 45vh}
  #pb.many{grid-template-columns:repeat(4,minmax(0,1fr))}#pb .snd{min-height:56px;padding:4px 6px}#pb.many .snd{min-height:40px}#pb .snd span{font-size:12px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
  #parts{padding:8px}#trk{gap:6px 7px;flex-wrap:wrap}#trk #bScroll{min-width:84px}#tVolL{flex:1 1 200px;max-width:none}#nav{gap:5px}#nav button{min-width:36px;padding:0 7px;font-size:14px}#bPrev,#bNext{min-width:0!important;flex:1 1 0}#head{gap:6px}#head button{padding:0 10px;font-size:14px}
 }
@@ -188,7 +189,7 @@ dialog::backdrop{background:#000a}
   <div id="ntr" role="status" hidden><small>Fantom</small><b></b></div>
   <div id="beat" aria-hidden="true"></div>
   <button id="bApp" aria-label="Abrir Setlist Nord">Nord</button>
-  <div id="led" role="button" tabindex="0"><i></i><span>Sin Fantom</span></div>
+  <div id="led" role="button" tabindex="0"><i></i><span>Sin FC</span></div>
   <button id="bRead" aria-pressed="false">Live</button><button id="bSong" aria-label="Editar canción">Editar</button><button id="bCfg" aria-label="Ajustes">Ajustes</button>
  </header>
  <main id="text"></main>
@@ -243,7 +244,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 49)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 50)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -838,7 +839,7 @@ const I=live(acc.inputs),was=mo&&mo.name,a=!D.cfg.in&&(hot&&I.find(p=>p===mi)||D
 /* lo que ve la app, con los nombres exactos */
 function showPorts(){if(!acc)return $("cPorts").textContent="";const n=p=>heardN[pkey(acc.inputs,p)]||0;
  $("cPorts").textContent="Entradas: "+(live(acc.inputs).map(p=>p.name+" ("+(n(p)?"oye":"nada")+")").join(", ")||"ninguna")+"\nSalidas: "+(live(acc.outputs).map(p=>p.name+(mps.includes(p)?" (en uso)":"")).join(", ")||"ninguna")+"\nLo último recibido: "+(lastRx||"nada")}
-function state(){showPorts();const ok=mi&&mo;$("led").className=ok?"ok":"";$("led").lastElementChild.textContent=ok?/fantom/i.test(mo.name)||isBle(mo.name)?"Fantom conectado":mo.name:"Sin Fantom";
+function state(){showPorts();const ok=mi&&mo;$("led").className=ok?"ok":"";$("led").lastElementChild.textContent=ok?/fantom/i.test(mo.name)||isBle(mo.name)?"FC":mo.name:"Sin FC";
  $("cState").textContent=ok?"Conectado a "+mo.name+(isBle(mo.name)?" por Bluetooth.":".")+(mi.name!==mo.name?" Escucha por "+mi.name+".":""):!navigator.requestMIDIAccess?"Este navegador no deja usar MIDI. En iPad y iPhone abre la app con MIDIWeb Browser; en Mac, con Chrome.":!acc?"Falta el permiso de MIDI. Pulsa Buscar de nuevo y acepta.":mi?"Oigo por "+mi.name+", pero no hay salida para enviar. Elige una en Salida MIDI.":"No veo el Fantom. Comprueba que esté encendido y revisa el cable, o pulsa Conectar por Bluetooth.";
  const f=(s,m,p)=>{s.replaceChildren(E("option",0,"Automático"));s.firstChild.value="";if(m)for(const x of m.values()){if(x.state==="disconnected")continue;const o=E("option",0,x.name+(isBle(x.name)&&!/bluetooth/i.test(x.name)?" (Bluetooth)":""));o.value=x.name;s.append(o)}const bl=E("option",0,"Conectar por Bluetooth…");bl.value="+ble";s.append(bl);s.value=p||"";if(s.selectedIndex<0)s.value=""};f($("cIn"),acc&&acc.inputs,D.cfg.in);f($("cOut"),acc&&acc.outputs,D.cfg.out)}
 /* ---------- Desplazamiento y pulso ---------- */
