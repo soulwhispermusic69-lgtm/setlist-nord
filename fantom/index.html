@@ -246,7 +246,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 53)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 54)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -1165,8 +1165,10 @@ function ruta66(){const j=D.sets.find(s=>/jam domingo/i.test(s.name));if(D.cfg.r
  const f=re=>j.items.find(x=>re.test((D.songs[x.id]||{}).t||"")),a=f(/^\s*route 66/i),b=f(/^\s*ruta 66/i);if(!a||!b||a.id===b.id)return;
  const v=x=>{const s=D.songs[x.id];return((s.txt||"").trim()?4:0)+(s.pdf?2:0)+((x.k||(s.links||[])[0])?1:0)},keep=v(b)>v(a)?b:a,out=keep===a?b:a;
  j.items.splice(j.items.indexOf(out),1);const c=D.sets.find(s=>s.id==="cuaderno");if(c){const i=c.items.findIndex(x=>x.id===out.id);if(i>=0){if(c.items.some(x=>x.id===keep.id))c.items.splice(i,1);else c.items[i]={...keep}}}D.cfg.r66=1;save()}
+/* una sola vez: si lo borra, no vuelve. Al ponerles escena, las canciones siguen en el setlist */
+function sinSet(){if(D.cfg.se)return;const items=sinEsc();if(!items.length)return;D.sets.push({id:"sinesc",name:"Sin escena (probar)",items});D.cfg.se=1;save()}
 (async()=>{try{await DB.open();const s=await DB.get();if(s)D={...blank(),...JSON.parse(s)}}catch(e){toast("Este navegador no guarda los datos entre usos")}
- escenas();await nordPull();const seed=JSON.parse(($("seed")||{}).textContent||"null");if(seed&&!Object.keys(D.songs).length){await xLoad(seed.lib);nordIn(seed.lib);save()}jam();cuaderno();ruta66();AF=seed&&seed.auds||{};rvSet(await NB.get("pistas").catch(()=>null));await pvLoad();
+ escenas();await nordPull();const seed=JSON.parse(($("seed")||{}).textContent||"null");if(seed&&!Object.keys(D.songs).length){await xLoad(seed.lib);nordIn(seed.lib);save()}jam();cuaderno();ruta66();sinSet();AF=seed&&seed.auds||{};rvSet(await NB.get("pistas").catch(()=>null));await pvLoad();
  const at=await DB.rGet("auto").catch(()=>null),an=await NB.get("auto");AT={...(seed&&seed.auto),...(an&&an.m),...(at&&at.m)};
  apply();drawList();drawSong();track();state();midi();if(DB.o)audFix().catch(()=>{}).then(afFix);else afFix();if(!$("pj1")&&navigator.onLine!==false)setTimeout(()=>pdfLib().catch(()=>{}),2500);navigator.storage?.persist?.();if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})})();
 </script>
