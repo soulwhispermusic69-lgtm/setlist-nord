@@ -17,6 +17,7 @@
 .hr.t-i{background:#ffe45c}.hr.t-v{background:#d5d5da}.hr.t-c{background:#ffb52e}.hr.t-p{background:#8fb8f5}.hr.t-s{background:#7ddcf7}.hr.t-f{background:#c9e6a4}
 .hg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-left:2px solid var(--ink);row-gap:5px;margin-bottom:5px}
 .hg span{border-right:2px solid var(--ink);padding:7px 2px 7px 8px;font-weight:700;overflow:hidden;white-space:nowrap;line-height:1.2}
+.hg span.m{display:flex;padding-right:0}.hoja span.m i{font-style:normal;flex:1 1 0}.hoja span.m i+i{text-align:center}.hsc span.m i+i{margin-left:.9em}
 .hsc{display:flex;flex-wrap:wrap;gap:4px 1.1em;font-weight:700;margin-bottom:5px}
 .hx{color:var(--dim);font-size:.75em;text-align:right;margin:-3px 0 5px}.htx{color:var(--dim);font-size:.72em;margin:2px 0;white-space:pre-wrap}
 @media(max-width:600px){.hoja section{grid-template-columns:1fr;gap:5px}.hr small{display:inline;margin-left:8px}}
@@ -257,7 +258,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 61)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 62)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -516,12 +517,13 @@ let HJ={},hjOrig=null;
 const hjOf=s=>{const h=s&&s.pdf&&HJ[s.id];return h&&(!h.ph||!s.pdf.h||h.ph===s.pdf.h)?h:null};
 const hjW=(c,t)=>c.replace(/-(?=[A-G])/g," ").split(" ").map(w=>t&&isC(w)?bits(w).map(x=>one(x,t)).join(""):w).join(" ");
 const hjT=n=>/intro/i.test(n)?"i":/solo|instrumental|riff/i.test(n)?"s":/puente|bridge|pre|subida/i.test(n)?"p":/estribillo|coro|chorus/i.test(n)?"c":/final|coda|outro|ending/i.test(n)?"f":"v";
+function hjC(c){const w=c.split(" ").filter(Boolean),e=E("span");if(w.length>1&&w.every(y=>y==="%"||isC(y))){e.className="m";for(const y of w)e.append(E("i",0,y))}else e.textContent=c;return e}
 function hjDraw(s,h){const x=$("text"),t=+s.tr||0,d=E("div","hoja"),a=atrBar(s),o=E("button","v","Original");o.onclick=()=>{hjOrig=s.id;drawSong();toast("Para volver a la hoja, toca PDF")};a.prepend(o);
  const k=curKey||(s.links||[])[0],n=E("div","hdat"),dat=(v,l)=>{if(!v)return;const w=E("span");w.append(E("b",0,v),l?" "+l:"");n.append(w)};
  dat(h.bpm,"bpm");dat(h.tono&&hjW(h.tono,t),t?"transpuesto "+atrN(t):"en tu hoja");dat(h.compas,"");dat(h.dur?Math.floor(h.dur/60)+":"+String(h.dur%60).padStart(2,"0"):"","");
  d.append(a,E("h2",0,h.titulo||s.t),E("p","hde",[h.artista||s.a,k?Nord.label(k):""].filter(Boolean).join(", ")),n);
  for(const q of h.partes){const sec=E("section"),l=E("div","hr t-"+hjT(q.n),q.n),c=E("div");if(q.nota)l.append(E("small",0,q.nota));
-  for(const f of q.filas||[]){const g=E("div",h.sinCompases?"hsc":"hg");for(const z of f.c)g.append(E("span",0,hjW(z,t)));c.append(g);if(f.x>1)c.append(E("div","hx","x"+f.x))}
+  for(const f of q.filas||[]){const g=E("div",h.sinCompases?"hsc":"hg");for(const z of f.c)g.append(hjC(hjW(z,t)));c.append(g);if(f.x>1)c.append(E("div","hx","x"+f.x))}
   for(const z of q.texto||[])c.append(E("p","htx",z));sec.append(l,c);d.append(sec)}
  x.replaceChildren(d)}
 async function hjLoad(){const m=await NB.get("hojas").catch(()=>null);if(!m||JSON.stringify(m)===JSON.stringify(HJ))return;HJ=m;if(cur&&vw==="pdf"&&!D.cfg.read)drawSong()}
