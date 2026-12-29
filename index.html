@@ -242,7 +242,7 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 37)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 38)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Nord</h3><p id="cState"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal global del Nord</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
@@ -418,11 +418,11 @@ function drawParts(){const p=partsOf(curKey);$("pb").hidden=!p&&!(cur&&curKey&&c
  $("pb").replaceChildren(...[0,1,2,3,4].map(i=>{const o=subOf(curKey,i),b=E("button",(i===curPart?"on":"")+(o?" sub":""));b.append(E("em",0,i+1+(o?" · nuevo":"")),E("span",0,o?progN(o):origN(curKey,i)));b.onclick=()=>{curPart=i;drawParts();if(!canSend())return;if(o){link.go(o);nordNow=o}else{link.part(i,curKey);nordNow=curKey}};return b}))}
 /* ---------- Hoja de la app en el botón PDF (hojas.json) ---------- */
 let HJ={},hjOrig=null;
-const hjOf=s=>{const h=s&&s.pdf&&HJ[s.id];return h&&(!h.ph||!s.pdf.h||h.ph===s.pdf.h)?h:null};
+const hjOf=s=>{const h=s&&HJ[s.id];return h&&(!h.ph||!s.pdf||!s.pdf.h||h.ph===s.pdf.h)?h:null};
 const hjW=(c,t)=>c.replace(/-(?=[A-G])/g," ").split(" ").map(w=>t&&isC(w)?bits(w).map(x=>one(x,t)).join(""):w).join(" ");
 const hjT=n=>/intro/i.test(n)?"i":/solo|instrumental|riff/i.test(n)?"s":/puente|bridge|pre|subida/i.test(n)?"p":/estribillo|coro|chorus/i.test(n)?"c":/final|coda|outro|ending/i.test(n)?"f":"v";
 function hjC(c){const w=c.split(" ").filter(Boolean),e=E("span");if(w.length>1&&w.every(y=>y==="%"||isC(y))){e.className="m";for(const y of w)e.append(E("i",0,y))}else e.textContent=c;return e}
-function hjDraw(s,h){const x=$("text"),t=+s.tr||0,d=E("div","hoja"),a=atrBar(s),o=E("button","v","Original");o.onclick=()=>{hjOrig=s.id;drawSong();toast("Para volver a la hoja, toca PDF")};a.prepend(o);
+function hjDraw(s,h){const x=$("text"),t=+s.tr||0,d=E("div","hoja"),a=atrBar(s),o=E("button","v","Original");o.onclick=()=>{hjOrig=s.id;drawSong();toast("Para volver a la hoja, toca PDF")};if(s.pdf)a.prepend(o);
  const k=curKey||(s.links||[])[0],n=E("div","hdat"),dat=(v,l)=>{if(!v)return;const w=E("span");w.append(E("b",0,v),l?" "+l:"");n.append(w)};
  dat(h.bpm,"bpm");dat(h.tono&&hjW(h.tono,t),t?"transpuesto "+atrN(t):"en tu hoja");dat(h.compas,"");dat(h.dur?Math.floor(h.dur/60)+":"+String(h.dur%60).padStart(2,"0"):"","");
  d.append(a,E("h2",0,h.titulo||s.t),E("p","hde",[h.artista||s.a,k?Nord.label(k):""].filter(Boolean).join(", ")),n);
@@ -430,18 +430,18 @@ function hjDraw(s,h){const x=$("text"),t=+s.tr||0,d=E("div","hoja"),a=atrBar(s),
   for(const f of q.filas||[]){const g=E("div",h.sinCompases?"hsc":"hg");for(const z of f.c)g.append(hjC(hjW(z,t)));c.append(g);if(f.x>1)c.append(E("div","hx","x"+f.x))}
   for(const z of q.texto||[])c.append(E("p","htx",z));sec.append(l,c);d.append(sec)}
  x.replaceChildren(d)}
-function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;hjOrig=null;vw=s&&s.pdf&&!(noL&&lyNo(s))&&(D.cfg.view==="pdf"||!s.txt.trim()||(RA[s.id]||[]).some(a=>a.pf===lnH(s.txt)))?"pdf":"txt"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
+function drawSong(){const s=D.songs[cur],x=$("text");stopScroll();pdfOff();beat();drawNtr();if(vwId!==cur){vwId=cur;hjOrig=null;vw=s&&s.pdf&&!(noL&&lyNo(s))&&(D.cfg.view==="pdf"||!s.txt.trim()||(RA[s.id]||[]).some(a=>a.pf===lnH(s.txt)))?"pdf":"txt";if(s&&!s.pdf&&!s.txt.trim()&&hjOf(s))vw="pdf"}drawVw();if(!s){const v=!!curKey;$("title").textContent=v?"":"Setlist Nord";$("meta").textContent="";if(v)x.replaceChildren();else welcome();drawParts();return}
  $("title").textContent=s.t;const m=$("meta");m.replaceChildren();const K=s.k&&CH.test(s.k)?trCh(s.k,s.tr):s.k;if(K)m.append(E("b",0,K),"  ");
  m.append([s.a,s.bpm?s.bpm+" bpm":"",s.tr?"acordes movidos "+(s.tr>0?"+":"−")+Math.abs(s.tr):"",curKey?Nord.label(curKey):"sin enlace con el Nord"].filter(Boolean).join(" · "));
- x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&s.pdf){const h=hjOf(s);h&&hjOrig!==cur?hjDraw(s,h):pdfOn(cur)}else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],atrBar(s),render(s.txt,s.tr),lyTail(s));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
+ x.scrollTop=x.scrollLeft=0;if(vw==="pdf"&&(s.pdf||hjOf(s))){const h=hjOf(s);h&&!(s.pdf&&hjOrig===cur)?hjDraw(s,h):pdfOn(cur)}else if(s.txt.trim())x.replaceChildren(...noL&&lyNo(s)?[lyBar(s)]:[],atrBar(s),render(s.txt,s.tr),lyTail(s));else x.replaceChildren(E("p","empty","Esta canción aún no tiene letra. Búscala, copia el texto y vuelve aquí para pegarlo, o pulsa Editar para escribirla."),lyBar(s));drawParts()}
 function welcome(){const x=$("text"),p=E("p","empty",Object.keys(D.songs).length?"Elige una canción de la lista, o cambia de Song en el Nord.":"Todavía no hay canciones. Importa tu biblioteca para empezar.");x.replaceChildren(p);
  if(!Object.keys(D.songs).length){const b=E("button","pri","Importar mi biblioteca");b.onclick=()=>$("file").click();x.append(b)}}
 /* ---------- PDF ----------
    En iPad y iPhone un PDF incrustado solo enseña la primera página, así que lo dibuja pdf.js (carpeta pdf/, licencia Apache 2.0).
    El programa se guarda también en la base de datos para que funcione sin internet. */
 let vw="txt",vwId=null,pTok=0,pDoc=null,pObs=null,pW=0;
-function drawVw(){const s=D.songs[cur];$("vw").hidden=!(s&&s.pdf);[["vTxt","txt"],["vPdf","pdf"]].forEach(([b,v])=>{$(b).classList.toggle("on",v===vw);$(b).setAttribute("aria-pressed",v===vw)});
- const pv=!!(s&&s.pdf&&vw==="pdf"),z=pv&&!(hjOf(s)&&hjOrig!==cur);$("bScroll").disabled=pv;[["bMinus","A−","−","Letra más pequeña","Alejar el PDF"],["bPlus","A+","+","Letra más grande","Acercar el PDF"]].forEach(([b,t,u,l,m])=>{$(b).textContent=z?u:t;$(b).setAttribute("aria-label",z?m:l)})}
+function drawVw(){const s=D.songs[cur];$("vw").hidden=!(s&&(s.pdf||hjOf(s)));[["vTxt","txt"],["vPdf","pdf"]].forEach(([b,v])=>{$(b).classList.toggle("on",v===vw);$(b).setAttribute("aria-pressed",v===vw)});
+ const pv=!!(s&&vw==="pdf"&&(s.pdf||hjOf(s))),z=pv&&!(hjOf(s)&&!(s.pdf&&hjOrig===cur));$("bScroll").disabled=pv;[["bMinus","A−","−","Letra más pequeña","Alejar el PDF"],["bPlus","A+","+","Letra más grande","Acercar el PDF"]].forEach(([b,t,u,l,m])=>{$(b).textContent=z?u:t;$(b).setAttribute("aria-label",z?m:l)})}
 const setVw=v=>{vw=D.cfg.view=v;save();drawSong()};$("vTxt").onclick=()=>setVw("txt");$("vPdf").onclick=()=>{const back=hjOrig&&vw==="pdf";hjOrig=null;back?drawSong():setVw("pdf")};
 let pLib=null;
 function pdfLib(){return pLib||(pLib=(async()=>{const k="lib:pdf-3.11.174",a=$("pj1");let t=a?[a.textContent,$("pj2").textContent]:await DB.rGet(k).catch(()=>null);
@@ -591,7 +591,7 @@ function versOf(id){const b=D.songs[id]&&D.songs[id].bt||{},o=[],add=(n,x)=>{con
 function pvLoad(){return new Promise(r=>{if(!VD)return r();const s=E("script");window.PISTAS=L=>{PV=vMap((Array.isArray(L)?L:[]).filter(x=>typeof x==="string"&&!x.includes("..")).map(name=>({name})),x=>({p:x.name}));PC=vMain((Array.isArray(L)?L:[]).filter(x=>typeof x==="string"&&!x.includes("..")).map(name=>({name})),x=>x.name)};s.onload=s.onerror=()=>{s.remove();r()};s.src=VD+"lista.js?"+Date.now();document.head.append(s)})}
 const rvSet=j=>{RV=vMap(Object.entries(j&&j.m||{}).map(([name,x])=>({name,...x})),x=>({r:x.f,z:x.s,h:x.h}));const L=Object.entries(j&&j.m||{}).map(([name,x])=>({name,...x}));RC=vMain(L,x=>({r:x.f,z:x.s,h:x.h}));RA={};for(const x of L)if(x.a){const v=verOf(x.name),s=v?v.s:songOfAud(x.name);if(s)(RA[s.id]=RA[s.id]||[]).push(x.a)}for(const[id,a]of Object.entries(j&&j.auto||{}))(RA[id]=RA[id]||[]).push(a)};
 async function rvLoad(){if(!sy.c)return;const j=await gh("GET","/contents/pistas.json",null,RAW);if(j.s!==200)return;const v=j.json();rvSet(v);await DB.rPut("pistas",v)}
-async function hjLoad(){if(!sy.c)return;const j=await gh("GET","/contents/hojas.json",null,RAW);if(j.s!==200)return;const m=j.json().m||{};if(JSON.stringify(m)===JSON.stringify(HJ))return;HJ=m;await DB.rPut("hojas",m);if(cur&&vw==="pdf"&&!D.cfg.read&&!edit)drawSong()}
+async function hjLoad(){if(!sy.c)return;const j=await gh("GET","/contents/hojas.json",null,RAW);if(j.s!==200)return;const m=j.json().m||{};if(JSON.stringify(m)===JSON.stringify(HJ))return;HJ=m;await DB.rPut("hojas",m);if(cur&&!D.cfg.read&&!edit)drawSong()}
 /* baja una del espacio privado y la deja guardada en este aparato */
 async function rvGet(id,x){const r=await gh("GET","/contents/"+x.r,null,RAW);if(r.s!==200)throw{net:1};if(await gsha(r.buf)!==x.h)throw{net:1};await vPut(id,x.n,{buf:r.buf,type:"audio/mpeg"},x.h)}
 /* guarda una versión; si ya había otra con ese nombre, la sustituye cuando la nueva está a salvo */
