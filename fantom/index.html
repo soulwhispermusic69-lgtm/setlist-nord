@@ -258,11 +258,12 @@ dialog::backdrop{background:#000a}
  <label class="f"><span>Nombre del setlist actual</span><input id="tName"></label>
  <div class="rowb"><button id="tNew">Crear uno vacío</button><button id="tDup">Duplicar este</button><button id="tDel">Borrar este</button></div></div></dialog>
 
-<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 64)</h2><button data-x>Cerrar</button></div><div class="db">
+<dialog id="dCfg"><div class="dh"><h2>Ajustes (versión 65)</h2><button data-x>Cerrar</button></div><div class="db">
  <h3>Conexión con el Fantom</h3><p id="cState"></p><p id="cPorts" style="white-space:pre-line;font-size:13px"></p>
  <div class="g"><label class="f"><span>Entrada MIDI</span><select id="cIn"></select></label><label class="f"><span>Salida MIDI</span><select id="cOut"></select></label><label class="f"><span>Canal de escenas del Fantom</span><select id="cCh"></select></label></div>
  <div class="rowb"><button id="cBle">Conectar por Bluetooth</button></div><div id="cBleB" hidden><p></p><ol></ol></div>
  <div class="rowb"><button id="cRe">Buscar de nuevo</button><button id="cBank" class="pri">Comprobar conexión</button><button id="cPads">Probar los pads</button></div><p id="cTeachT"></p><div id="cBankB" class="rowb"></div>
+ <h3>Transpose automático</h3><p><label style="display:flex;gap:12px;align-items:center;font-weight:600"><input type="checkbox" id="cAuto" style="width:26px;height:26px;flex:none">Transponer el teclado según el título (-1, -2…)</label></p><p>Los acordes no cambian. Encendido, la app pone el transpose general del Fantom (sustituye al que hayas puesto a mano) y no lo graba.</p>
  <h3>Pantalla</h3><div class="rowb"><button id="cTheme">Cambiar entre oscuro y claro</button><button id="cBeat">Pulso del tempo</button></div>
  <h3>Biblioteca</h3><p id="cLib"></p><p id="cAud"></p><p id="cDon"></p>
  <div class="rowb"><button id="cImp" class="pri">Importar archivo</button><button id="cDir">Cargar carpeta de audios</button><button id="cExp">Guardar copia</button><button id="cWipe">Vaciar</button></div>
@@ -388,11 +389,15 @@ let tt;function toast(m,lab,fn){const t=$("toast"),b=t.lastElementChild,top=[...
  t.style.display="flex";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",lab?9000:3000)}
 /* "-2" al final del título = el teclado va 2 semitonos abajo. Los acordes NO se mueven: se ven como en GigBag Pro.
    Si la escena ya lleva ese transporte dentro (x.tr), no hay que tocar nada en el Fantom y no se avisa */
-const nordTr=t=>{const m=/-\s*(\d)\b\.?(\s*Gm)?\s*$/.exec(t);return m?-m[1]:0},trEsc=k=>{const x=partsOf(k);return x&&typeof x.tr==="number"?x.tr:null},trTodo=()=>{const s=D.songs[cur];const n=s?nordTr(s.t):0;return n?n-(trEsc(curKey)||0):0};
+const nordTr=t=>{const m=/([-+])\s*(\d)\b\.?(\s*Gm)?(\s*SW)?\s*$/.exec(t);return m?+(m[1]+m[2]):0},trEsc=k=>{const x=partsOf(k);return x&&typeof x.tr==="number"?x.tr:null},trTodo=()=>{const s=D.songs[cur];const n=s?nordTr(s.t):0;return n?n-(trEsc(curKey)||0):0};
+/* transpose automático: solo el teclado (Master Key Shift del Fantom, no se graba); los acordes no cambian */
+let atSent=null;
+function autoTr(){if(!D.cfg.at)return;if(!mo||!sxA){if(atSent!==null){atSent=null;drawNtr()}return}const n=Math.max(-24,Math.min(24,trTodo()));if(n===atSent)return;
+ try{link.h.send([240,127,127,4,4,0,64+n,247]);atSent=n;drawNtr()}catch(e){link.h.fail(e)}}
 /* aviso grande: rojo = bajar el transporte; ámbar = la canción anterior iba bajada y esta va a 0 */
 let ntId=null,ntPrev=0,ntCur=0;
-function drawNtr(){const s=D.songs[cur],b=$("ntr");b.hidden=!s;if(!s)return;const n=trTodo();if(ntId!==cur){ntPrev=ntCur;ntId=cur}ntCur=n;
- b.lastElementChild.textContent=n?(n>0?"+":"−")+Math.abs(n):"0";b.className=n?"on":ntPrev?"back":"";b.setAttribute("aria-label","Transporte del Fantom: "+n)}
+function drawNtr(){const s=D.songs[cur],b=$("ntr");b.hidden=!s;if(!s)return;const n=trTodo();if(ntId!==cur){ntPrev=ntCur;ntId=cur;atSent=null}ntCur=n;
+ b.lastElementChild.textContent=n?(n>0?"+":"−")+Math.abs(n):"0";const au=D.cfg.at&&mo&&sxA;b.firstElementChild.textContent=au?"Auto":"Fantom";b.className=au?"":n?"on":ntPrev?"back":"";autoTr();b.setAttribute("aria-label","Transporte del Fantom: "+n)}
 /* ---------- Dibujo ---------- */
 const rawOf=k=>k&&k[0]==="s"&&D.nord.s[k.slice(2)]||null;
 const partsOf=k=>{let X=rawOf(k);if(!X)return X;const s=X.pd&&((D.cfg.zs||{})[k]||{}).p,n=null,t=(D.cfg.zt||{})[k];if(s)X={...X,pd:X.pd.map((q,i)=>s[i]?[...s[i]].flatMap((c,j)=>c==="1"?[j+1]:[]):q)};if(n||t)X={...X,z:Array.from({length:16},(_,i)=>n&&n[i]||t&&t[i]&&t[i][0]||(X.z||[])[i]||"")};return X};
@@ -989,6 +994,10 @@ const lib=()=>{$("cLib").textContent=Object.keys(D.songs).length+" canciones, "+
  DB.aIds().then(async L=>{const n=L.filter(id=>D.songs[id]&&D.songs[id].bt).length,q=Object.keys(AF).filter(id=>afUrl(id)&&!L.includes(id)&&D.songs[id]&&D.songs[id].bt),say=k=>$("cAud").textContent=n+k===1?"1 canción con audio en este aparato.":n+k+" canciones con audio en este aparato."+(k?" "+k+" suenan desde Música > AUDIOS SETLIST NORD.":"");
   if(!q.length)return say(0);let k=0;for(let i=0;i<q.length;i+=8){$("cAud").textContent="Comprobando audios: "+i+" de "+q.length+"…";k+=(await Promise.all(q.slice(i,i+8).map(id=>afOk(afUrl(id))))).filter(Boolean).length}say(k);if(k<q.length)$("cAud").textContent+=" Faltan "+(q.length-k)+" en esa carpeta."}).catch(()=>{})}
 /* ---------- Ajustes ---------- */
+$("cAuto").checked=!!D.cfg.at;setInterval(autoTr,1000);
+$("cAuto").onchange=()=>{const on=$("cAuto").checked;D.cfg.at=on?1:0;save();atSent=null;
+ const go=()=>{if(on)autoTr();else if(mo&&sxA)try{link.h.send([240,127,127,4,4,0,64,247])}catch(e){link.h.fail(e)}drawNtr()};if(sxA)go();else sxAsk().then(go)};
+$("bCfg").addEventListener("click",()=>{$("cAuto").checked=!!D.cfg.at});
 fill($("cCh"),Array.from({length:16},(_,i)=>[i+1,i+1]));
 function liveBar(){if(D.cfg.read)$("nav").append($("bRead"));else $("bSong").before($("bRead"));autoAt()}
 function autoAt(){const t=$("trk");if(t.className==="on")$("tTime").before($("bScroll"));else $("vw").before($("bScroll"))}
@@ -1109,7 +1118,7 @@ function escenas(){const was=D.cfg.map||{},now=Object.fromEntries(ESC.e.map(x=>[
  const S={},old=D.nord.s,nm=D.nb&&D.nb.ns||{};for(const[g,b,n,z,tr,pd]of ESC.e){const k=b+":"+n;if(S[k])continue;const o=nm[g]||{};S[k]={n:o.n||(old[k]&&!D.nb?old[k].n:"")||Nord.label("s:"+k),p:o.p||[],z,...(typeof tr==="number"?{tr}:{}),...(pd?{pd}:{})}}
  for(const[,b,n,z,pd,tr]of ESC.x){if(b<0)continue;const k=b+":"+n;if(!S[k])S[k]={n:Nord.label("s:"+k),p:[],z,pd,tr}}
  for(const[n,t,z]of ESC.j)S["2:"+n]={n:t,p:[],z,jam:1};
- for(const[k,n,z,pd,tr]of ESC.all)S[k]={...(S[k]||{p:[],z,pd,tr}),n};
+ for(const[k,n,z,pd,tr]of ESC.all)S[k]={...(S[k]||{p:[],z,pd}),n,tr};
  D.nord.s=S;vsC=vsS=null}
 /* JAM: sus escenas C1 a C16, para improvisar. Son entradas propias de esta app (ids "jam1".."jam16"): no salen en la del Fantom */
 function jam(){jamX();for(const[n,t]of ESC.j){const id="jam"+(n+1);if(!D.songs[id])D.songs[id]={id,t,a:"JAM",k:"",tr:0,bpm:0,dur:0,txt:"",links:["s:2:"+n]}}vsC=vsS=null}
