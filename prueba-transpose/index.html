@@ -1,0 +1,18 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba de transpose del Nord</title>
+<style>body{margin:0 auto;max-width:560px;padding:24px 16px;font:20px/1.4 system-ui;background:#111;color:#eee}button,select{display:block;width:100%;box-sizing:border-box;font:inherit;margin:14px 0;padding:18px;border-radius:14px;border:0;background:#333;color:#fff}#go{background:#c62828;font-weight:700}#st{min-height:3em;color:#ffca28}</style></head><body>
+<h1>Prueba de transpose del Nord</h1>
+<ol><li>Toca un Do en el Nord y quédate con la nota.</li><li>Pulsa el botón rojo.</li><li>Toca el mismo Do. Si suena un tono más bajo, funciona.</li><li>Pulsa «Volver a normal».</li></ol>
+<select id="out" aria-label="Salida MIDI"></select>
+<button id="go">Bajar 2 semitonos</button>
+<button id="off">Volver a normal</button>
+<p id="st" role="status"></p>
+<script>
+const $=i=>document.getElementById(i),say=t=>$("st").textContent=t;let acc=null;
+function fill(){const prev=$("out").value,l=[...acc.outputs.values()].filter(o=>o.state!=="disconnected");$("out").replaceChildren(...l.map(o=>new Option(o.name,o.id)));const n=l.find(o=>o.id===prev)||l.find(o=>/nord/i.test(o.name));if(n)$("out").value=n.id;say(l.length?"Comprueba que arriba está elegido el Nord.":"No veo ninguna salida MIDI. Enciende el Nord y conéctalo.")}
+async function midi(){if(acc)return true;if(!navigator.requestMIDIAccess){say("Este navegador no deja usar MIDI. Abre la página con MIDIWeb Browser.");return false}
+ try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){say("Falta el permiso de MIDI. Pulsa otra vez y acepta.");return false}acc.onstatechange=fill;fill();return true}
+/* Solo SysEx universal «Master Coarse Tuning»: un aparato que no lo conozca lo ignora. No usar RPN: en el Nord CC100 y CC101 son Amp/EQ. */
+async function send(n){const had=!!acc;if(!await midi())return;const o=acc.outputs.get($("out").value);if(!o){say("Elige una salida MIDI.");return}
+ o.send([0xF0,0x7F,0x7F,0x04,0x04,0x00,64+n,0xF7]);say(n?"Orden enviada. Toca ahora el Do.":"Enviado: vuelta a normal.")}
+$("go").onclick=()=>send(-2);$("off").onclick=()=>send(0);midi();
+</script></body></html>
